@@ -39,7 +39,19 @@ Mode clair par défaut, sombre optionnel. Mobile-first, sobre, premium, accessib
 ## État actuel (MVP livré)
 Toutes les P0 et P1 sont implémentées (voir README, tableau « Fonctionnalités et limites »).
 Fichiers clés : `app/api/chat/route.ts`, `lib/ai/{provider,system-prompt,safety}.ts`, `lib/i18n/dictionary.ts`, `app/discuter/ChatView.tsx`.
-Variables : `AI_PROVIDER`, `GEMINI_API_KEY`, `GROQ_API_KEY` (+ `*_MODEL` optionnels). Next.js 16 avec `cacheComponents` : pas de `export const dynamic/runtime` ; lire `node_modules/next/dist/docs/` avant d'utiliser une API Next.
+Variables : `AI_PROVIDER`, `GEMINI_API_KEY`, `GROQ_API_KEY` (+ `*_MODEL` optionnels), `VOICE_API_URL`, `VOICE_API_TOKEN`. Next.js 16 avec `cacheComponents` : pas de `export const dynamic/runtime` (mais `maxDuration` est autorisé) ; lire `node_modules/next/dist/docs/` avant d'utiliser une API Next.
+Tests : `npm test` (node --test, TypeScript natif ; imports avec extension `.ts`).
+
+**Auto-évaluation** (`/auto-evaluation`) : textes dans `lib/i18n/assessment.ts`. Le kreyòl des 46 questions est identique à `docs/PROPOSITION_QUESTIONNAIRE.md` ; seul le titre de la section D est neutralisé. Calcul déterministe dans `lib/assessment.ts` (seuils **provisoires**, à valider par des professionnels), état en mémoire dans `lib/assessment-store.ts`.
+- Toute réponse « Oui » en Q42–Q46 interrompt le questionnaire et affiche l'écran de sécurité ; c'est le niveau 4.
+- Ne jamais écrire « diagnostic » ni nommer un trouble sur le résultat.
+- Le chat ne reçoit que `{level, sections}`, et seulement si la personne l'active ; le serveur le valide avec `parseSummary`.
+
+**Voix (bêta)** :
+- **Space :** `voice-service/` (Gradio sur ZeroGPU ; Routyo pour la langue, puis Whistle kreyòl). L'appel tourne dans `@spaces.GPU` avec une durée dynamique de 5 à 15 s, sans contournement du quota. Télémétrie `CACTUS_TELEMETRY=0`. Révisions figées contrôlées par SHA-256 : mettre à jour les empreintes seulement après vérification.
+- **Relais :** `app/api/voice/route.ts` utilise l'API HTTP Gradio et le jeton HF côté serveur.
+- **Client :** `lib/voice/`. La transcription n'est jamais envoyée automatiquement. La lecture à voix haute est en français uniquement : ne pas annoncer le kreyòl sans voix `ht` testée.
+- **Déploiement :** `voice-service/DEPLOIEMENT.md`.
 
 ## Secrets
 - `.env.local` jamais committé, jamais lu ni affiché par Claude. Utiliser `.env.example` pour documenter les noms de variables.

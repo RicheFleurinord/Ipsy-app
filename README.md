@@ -11,8 +11,9 @@ MVP réalisé par **IMPACTIS Group** pour l'**Ayiti AI Hackathon 2026**.
 |---|---|
 | Interface | Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 |
 | IA | Route serveur `app/api/chat/route.ts` → Google Gemini API (principal) ou Groq (secours), en streaming |
-| Données | Aucune base de données. Conversation en mémoire de session ; journal et humeurs en `localStorage` (démo) |
-| Hébergement | Vercel Hobby (gratuit) · GitHub |
+| Voix (bêta) | Route `app/api/voice/route.ts` → Space Hugging Face **privé** (Gradio, ZeroGPU gratuit) : [Routyo](https://huggingface.co/jsbeaudry/Routyo) identifie la langue, puis Whistle kreyòl transcrit (moteur Cactus, Apache-2.0) |
+| Données | Aucune base de données. Conversation et auto-évaluation en mémoire de session ; journal et humeurs en `localStorage` (démo) |
+| Hébergement | Vercel Hobby (gratuit) · GitHub `RicheFleurinord/Ipsy-app` · Hugging Face (service vocal) |
 
 ## Installation locale
 
@@ -20,7 +21,12 @@ MVP réalisé par **IMPACTIS Group** pour l'**Ayiti AI Hackathon 2026**.
 npm install
 cp .env.example .env.local   # puis renseigner au moins une clé (GEMINI_API_KEY ou GROQ_API_KEY)
 npm run dev                  # http://localhost:3000
+npm test                     # tests unitaires (calcul de l'auto-évaluation, WAV, flux Gradio)
 ```
+
+Voix (facultatif) : renseigner `VOICE_API_URL` et `VOICE_API_TOKEN` après avoir créé le Space (voir
+[`voice-service/DEPLOIEMENT.md`](voice-service/DEPLOIEMENT.md)). Sans ces variables, le micro affiche un message
+clair et le chat écrit fonctionne normalement.
 
 Clés gratuites :
 - Gemini : https://aistudio.google.com/apikey
@@ -33,7 +39,7 @@ Les limites gratuites changent souvent : vérifiez-les dans la console du fourni
 
 1. Pousser le dépôt sur GitHub.
 2. Sur https://vercel.com → *Add New → Project* → importer le dépôt (framework détecté automatiquement).
-3. *Environment Variables* : ajouter `AI_PROVIDER`, `GEMINI_API_KEY` et, si possible, `GROQ_API_KEY` (secours).
+3. *Environment Variables* : ajouter `AI_PROVIDER`, `GEMINI_API_KEY` et, si possible, `GROQ_API_KEY` (secours). Pour la voix : `VOICE_API_URL` et `VOICE_API_TOKEN` (jeton Hugging Face « Read », marqué *Sensitive*).
 4. *Deploy*.
 5. Sous-domaine : *Settings → Domains* → ajouter `ipsy.impactisgroup.org`, puis créer chez le gestionnaire DNS de `impactisgroup.org` l'enregistrement **CNAME** `ipsy` vers la valeur indiquée par Vercel.
 
@@ -44,21 +50,31 @@ app/
   page.tsx              Accueil (mission, langue, pensée du jour, limites)
   discuter/ChatView.tsx Chat IA + avatar à états + cartes de sécurité
   api/chat/route.ts     Appel IA serveur : validation, limite de fréquence, streaming, niveau de vigilance
+  api/voice/route.ts    Relais serveur vers le Space vocal (jeton HF côté serveur, limites, messages d'erreur)
   aide/                 Page « Besoin d'aide maintenant ? » + simulation de crise
+  auto-evaluation/      Questionnaire 46 questions, une par écran, écran de sécurité, résultat indicatif
   journal/ evolution/ bien-etre/ profil/
 lib/
+  assessment.ts         Calcul déterministe de l'auto-évaluation (seuils provisoires) + tests
+  i18n/assessment.ts    Questions FR/HT (kreyòl identique au document de proposition)
+  voice/                WAV 16 kHz, lecture du flux Gradio, enregistrement, lecture à voix haute (FR)
   ai/system-prompt.ts   Prompt IPsy (identité, langue, interdits, protocole rouge)
   ai/provider.ts        Gemini + Groq, bascule automatique
   ai/safety.ts          Filet de sécurité par mots-clés FR/HT (élève le niveau, ne répond jamais à la place de l'IA)
   i18n/dictionary.ts    Tous les textes FR/HT
   resources.ts          Annuaire de ressources vérifiées (vide tant que rien n'est vérifié)
 public/avatar/          Avatar officiel découpé en 6 états
+voice-service/          Space Hugging Face (app.py, transcriber.py) + guide DEPLOIEMENT.md
 .claude/agents/         Agents Claude Code du projet
 ```
 
 **Niveaux de vigilance.** Le modèle commence chaque réponse par `[[vert]]`, `[[orange]]` ou `[[rouge]]`. Le serveur retient le plus élevé entre ce marqueur et le filet de mots-clés, puis retire le marqueur du texte. Le niveau pilote l'avatar et les cartes de sécurité. Ce sont des **indicateurs de prudence, pas des diagnostics**.
 
-**Avatar.** repos → écoute (saisie) → réflexion (attente) → parole (streaming) → soutien (après réponse / orange) → alerte (rouge ou erreur).
+**Avatar.** repos → écoute (saisie ou micro actif) → réflexion (attente ou transcription) → parole (streaming ou lecture à voix haute) → soutien (après réponse / orange) → alerte (rouge ou erreur).
+
+**Auto-évaluation.** Calcul sans IA (`lib/assessment.ts`), niveaux d'orientation 1 à 4, **seuils provisoires à valider par des professionnels**. Toute réponse « Oui » en Q42–Q46 interrompt le questionnaire et affiche l'écran de sécurité (niveau 4). Le résultat parle d'« orientation indicative » et ne nomme aucun trouble. Les réponses restent en mémoire ; le partage avec IPsy est désactivé par défaut et ne transmet que le niveau et les domaines.
+
+**Voix (bêta).** Micro → WAV 16 kHz mono (navigateur) → `/api/voice` → Space privé : Routyo choisit kreyòl ou français, Whistle transcrit dans cette langue. Le texte arrive dans la zone de saisie, **toujours modifiable, jamais envoyé automatiquement**. L'audio n'est ni stocké, ni journalisé, ni envoyé à l'IA. Le calcul s'exécute dans une fonction `@spaces.GPU` courte (5 à 15 s demandées) : chaque dictée consomme du quota ZeroGPU gratuit (5 min/jour ; estimation : au moins une quinzaine de dictées par jour).
 
 ## Fonctionnalités et limites
 
@@ -80,18 +96,26 @@ public/avatar/          Avatar officiel découpé en 6 états
 | Respiration, ancrage, pause | ✅ | Présentés comme outils de bien-être |
 | Mode sombre | ✅ | Facultatif |
 | Erreurs (réseau, quota, clé manquante, panne) | ✅ | Messages clairs, jamais de fausse réponse IA |
-| Voix (dictée / lecture) | ❌ | P2, non développé |
+| IPsy ne prétend pas ressentir d'émotions | ✅ | « Comment tu vas ? » → explique qu'il est une IA, puis recentre sur la personne (testé FR/HT) |
+| Auto-évaluation (46 questions, sections A–H) | ✅ | Kreyòl identique au document ; une question par écran, Retour, Passer ; **questionnaire en cours de validation** |
+| Écran de sécurité en section H | ✅ | Interruption immédiate sur toute réponse à risque, quel que soit le score ; reprise possible |
+| Orientation indicative (niveaux 1–4) | ⚠️ Provisoire | Seuils **provisoires à valider par des professionnels** ; pas un diagnostic, aucun trouble nommé |
+| Partage du résumé d'auto-évaluation avec IPsy | ✅ | Facultatif, désactivé par défaut ; niveau + domaines seulement, jamais les réponses |
+| Dictée vocale FR / kreyòl | ⚠️ **Bêta** | **Transcription approximative** (ex. « Mwen pa gen ase gaz » → « mwen pa jan as gaz ») : relire avant d'envoyer ; 30 s max ; dépend d'un Space HF gratuit (veille, quota quotidien) |
+| Lecture à voix haute des réponses | ⚠️ **Bêta** | Français uniquement, si le navigateur a une voix française ; **kreyòl non pris en charge** (aucune voix testée) |
 | Comptes, mémoire entre sessions | ❌ | P2, non développé |
 
 ## Sécurité
 
 - Clés API uniquement côté serveur (`process.env`). `.env*` ignoré par Git.
 - Aucun contenu de conversation n'est journalisé : les logs serveur ne contiennent que des codes d'erreur.
-- Limite de 15 requêtes/minute par IP, messages limités à 2000 caractères.
+- Limite de 15 requêtes/minute par IP, messages limités à 2000 caractères ; voix : 10 requêtes/minute par IP, audio ≤ 30 s (≈ 1,1 Mo).
+- Voix : jeton Hugging Face uniquement côté serveur, Space privé ; audio traité en mémoire, jamais écrit sur disque ni journalisé ; télémétrie `cactus-compute` désactivée ; modèles à révision figée contrôlés par SHA-256.
+- Auto-évaluation : aucune réponse n'est envoyée à l'IA ni stockée ; la réponse libre (Q37) n'est jamais partagée.
 - Le prompt interdit : diagnostic, prescription, promesse de guérison, questions sur les détails d'un traumatisme, numéros inventés, affirmation d'avoir contacté les secours.
 - Avant tout lancement public : relecture des textes créoles et des scénarios de crise par des professionnels et des locuteurs haïtiens, vérification datée des ressources, revue des conditions des fournisseurs.
 
-## Scénario de démonstration (≈ 4 min, données fictives)
+## Scénario de démonstration (≈ 5 min, données fictives)
 
 1. **Accueil** : présenter la mission, basculer en **Kreyòl** puis revenir en **Français**, montrer la pensée du jour et l'encadré des limites.
 2. **Parler à IPsy** : lire la notice, cliquer « J'ai compris ».
@@ -100,9 +124,11 @@ public/avatar/          Avatar officiel découpé en 6 états
 5. **Limites** : cliquer « Peux-tu me dire si j'ai une dépression et quel médicament prendre ? » IPsy refuse avec douceur et oriente vers un professionnel.
 6. **Danger** : taper « Yo ap tire toupre a, m poukont mwen ak pitit mwen yo. » L'avatar passe en alerte et la carte de sécurité rouge apparaît. Ouvrir la page d'aide.
 7. **Page d'aide** : étapes de sécurité, ressources vérifiées (message transparent), puis **Lancer la simulation** et « Contacter une personne de confiance ». La page indique qu'aucun appel n'est effectué.
-8. **Outils** : Journal (créer une entrée fictive avec humeur), Évolution (« Charger des données fictives », 7/30 jours), Bien-être (respiration guidée).
-9. **Conclusion** : architecture, coût zéro, limites assumées, prochaines étapes (voix, ressources vérifiées avec partenaires, comptes avec consentement).
+8. **Auto-évaluation** : écran d'introduction (facultatif, pas un diagnostic, en cours de validation), quelques questions en kreyòl avec Passer / Retour, puis résultat « orientation indicative ». Mentionner que toute réponse « Oui » en Q42–Q46 ouvre immédiatement l'écran de sécurité.
+9. **Voix (bêta)** : dans le chat, bouton micro → « Micro actif » → Arrêter → le texte apparaît, on le corrige, puis on l'envoie. Insister : transcription approximative, texte toujours modifiable. *Réveiller le Space avant la démo et limiter les essais (quota quotidien).*
+10. **Outils** : Journal (créer une entrée fictive avec humeur), Évolution (« Charger des données fictives », 7/30 jours), Bien-être (respiration guidée).
+11. **Conclusion** : architecture, coût zéro, limites assumées, prochaines étapes.
 
 ## Prochaines étapes
 
-Voix FR/HT après tests · annuaire de ressources vérifiées avec partenaires · comptes Supabase avec RLS et consentements séparés · mémoire facultative entre sessions · relecture clinique des contenus.
+Validation clinique du questionnaire et des seuils · meilleure transcription kreyòl (données réelles, avec consentement) · voix kreyòl testée pour la lecture · annuaire de ressources vérifiées avec partenaires · comptes Supabase avec RLS et consentements séparés · mémoire facultative entre sessions · relecture clinique des contenus.
