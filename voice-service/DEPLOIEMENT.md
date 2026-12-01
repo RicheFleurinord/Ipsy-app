@@ -4,9 +4,9 @@ Le service tourne dans un **Space Gradio privé sur matériel ZeroGPU**, seule o
 Gradio d'un compte personnel. D'après la documentation Hugging Face (consultée le 1er décembre 2026), un compte gratuit
 en règle (e-mail vérifié, compte de plus de 30 jours) peut héberger jusqu'à 2 Spaces ZeroGPU.
 
-**Quota GPU : aucun.** La transcription tourne sur le CPU du processus principal. Elle n'utilise jamais
-`@spaces.GPU`, et le paquet `spaces` ne décompte le quota que lorsqu'une fonction décorée est appelée.
-Une fonction décorée existe dans `app.py`, mais elle n'est jamais appelée.
+Comme dans le Space Routyo, l'identification de la langue et la transcription s'exécutent dans une fonction
+`@spaces.GPU` : chaque dictée consomme un peu du **quota ZeroGPU quotidien**. Voir la section « Quota ZeroGPU »
+plus bas.
 
 ---
 
@@ -108,6 +108,55 @@ Le texte apparaît dans la zone de saisie, modifiable, avec « Langue détectée
 | « Le service vocal démarre ou est en veille… » | Space en cours de build, en démarrage ou en veille. Ouvrir la page du Space le réveille ; réessayer une minute plus tard. |
 | « …n'est pas configuré sur ce serveur » | `VOICE_API_URL` manquante, URL erronée ou jeton invalide (le Space répond 401, 403 ou 404). |
 | « …indisponible pour le moment » | Erreur réseau ou erreur interne du Space : regarder ses logs. |
+| « La limite quotidienne gratuite du service vocal est atteinte… » | Quota ZeroGPU épuisé : voir ci-dessous. |
+| « …très sollicité en ce moment » | File ZeroGPU saturée : réessayer un peu plus tard. |
+
+## Quota ZeroGPU
+
+**Ce qui est documenté** (documentation ZeroGPU de Hugging Face, consultée le 1er décembre 2026) :
+- compte gratuit : **5 minutes de GPU par jour** ; visiteurs non authentifiés : 2 minutes ;
+- le quota se réinitialise 24 h après la première utilisation du GPU.
+
+**Ce que montre le code du paquet `spaces` (0.53.0)** :
+- Le quota restant est comparé à la durée **demandée**, pas à la durée réelle. Sur la carte par défaut
+  (RTX Pro 6000), cette durée est multipliée par **1,5** (`duration_factor`).
+- Le quota est rattaché à l'en-tête `X-IP-Token` que Hugging Face ajoute aux requêtes.
+- **Non documenté :**
+  - quel quota s'applique aux appels de serveur à serveur faits par Vercel avec le jeton du propriétaire (tes 5 min, ou le niveau non authentifié à 2 min) ;
+  - si le décompte final se fait sur la durée réelle ou sur la durée demandée.
+
+**Durée demandée par IPsy** (`gpu_duration` dans `app.py`) : `5 s + 0,35 × durée de l'audio`, 15 s au maximum.
+
+**Mesure locale** (8 threads CPU, worker déjà chargé) :
+
+| Audio | Calcul réel | Durée demandée | Demandée × 1,5 |
+|---|---|---|---|
+| 2 s | 0,13 s | 5 s | 7,5 s |
+| 7 s | 0,8 s | 7 s | 10,5 s |
+| 30 s | 3,8 s | 15 s | 22,5 s |
+
+**Estimation du nombre de dictées par jour**, pour un quota de 300 s (5 min) :
+
+| Hypothèse de décompte | Dictées courtes (~5 s) | Dictées de 30 s |
+|---|---|---|
+| Pessimiste : durée demandée × 1,5 | **~33** | **~13** |
+| Optimiste : durée réelle (+ ~1 s de démarrage) | ~150 | ~60 |
+
+Avec le quota non authentifié (2 min), il faut diviser ces chiffres par 2,5 (≈ 13 dictées courtes dans le cas
+pessimiste). **Pour la démo, compter sur une quinzaine de dictées par jour au minimum.** Tester la voix la
+veille consomme du quota : éviter les essais inutiles le jour J.
+
+**Quand le quota est épuisé :**
+- le paquet `spaces` lève `ZeroGPUQuotaExceeded` *avant* toute exécution ;
+- le Space le traduit en `{"error": "quota"}`, et `/api/voice` répond `429 voice_quota` ;
+- IPsy affiche : « La limite quotidienne gratuite du service vocal est atteinte. La dictée reviendra plus tard
+  (au plus tard dans 24 h). Ton texte reste disponible : tu peux écrire ton message. » (et l'équivalent en kreyòl) ;
+- **le texte déjà saisi n'est pas touché** et le chat écrit fonctionne normalement.
+
+J'ai vérifié ce comportement en local, en simulant l'exception de `spaces`.
+
+Les entrées invalides (mauvais format, plus de 30 s, trop court) sont refusées dans le processus principal,
+**avant** l'appel GPU : elles ne consomment pas de quota.
 
 ## Limites connues (bêta)
 
@@ -116,4 +165,6 @@ Le texte apparaît dans la zone de saisie, modifiable, avec « Langue détectée
 - Langues : seuls le kreyòl et le français sont retenus. De l'anglais ou de l'espagnol sera transcrit comme du français ou du kreyòl.
 - 30 s d'audio au maximum par envoi.
 - La mise en veille des Spaces ZeroGPU n'est pas documentée : prévoir un premier appel lent après une inactivité.
-- Nombre de threads CPU disponibles sur le processus principal d'un Space ZeroGPU : non documenté. Le Space l'affiche dans ses logs.
+- Nombre de threads CPU d'un worker ZeroGPU : non documenté. Chaque appel affiche dans les logs la durée de
+  chargement et de calcul (jamais le contenu) : si le calcul dépasse régulièrement la durée demandée, augmenter
+  `GPU_MAX_S` dans `app.py`.

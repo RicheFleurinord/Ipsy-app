@@ -59,7 +59,8 @@ class VoiceError(Exception):
         self.code = code
 
 
-_state: dict = {}
+_paths: dict = {}  # fichiers vérifiés (processus principal, au démarrage)
+_state: dict = {}  # modèles chargés (dans le processus qui exécute l'appel GPU)
 _lock = threading.Lock()
 
 
@@ -93,29 +94,43 @@ def _cpus() -> int:
         return os.cpu_count() or 1
 
 
-def load() -> None:
-    """Télécharge (une fois par démarrage), vérifie et charge les modèles. Appelé au lancement du Space."""
+def prepare() -> None:
+    """Processus principal, au démarrage : télécharge UNE fois les fichiers figés et vérifie leurs empreintes.
+
+    Le moteur natif est aussi récupéré ici (sans être chargé) : ses threads ne survivraient pas au
+    fork que ZeroGPU fait pour chaque appel GPU (constat documenté dans le Space Routyo).
+    """
     with _lock:
-        if _state:
+        if _paths:
             return
         t = time.perf_counter()
-        paths = {name: _fetch(ROUTYO_REPO, name, ROUTYO_REVISION, sha) for name, sha in ROUTYO_FILES.items()}
-        stock = _fetch(STOCK_REPO, STOCK_FILE[0], STOCK_REVISION, STOCK_FILE[1])
+        _paths.update({name: _fetch(ROUTYO_REPO, name, ROUTYO_REVISION, sha) for name, sha in ROUTYO_FILES.items()})
+        _paths["stock"] = _fetch(STOCK_REPO, STOCK_FILE[0], STOCK_REVISION, STOCK_FILE[1])
+        from cactus.agent.runtime import _library_path
 
-        # Import du module Routyo depuis le fichier vérifié (pas de sys.path global).
-        spec = importlib.util.spec_from_file_location("routyo", paths["routyo.py"])
-        routyo = importlib.util.module_from_spec(spec)
-        assert spec.loader is not None
-        spec.loader.exec_module(routyo)
+        _library_path()  # moteur épinglé et vérifié par cactus-compute ; téléchargé, pas chargé
+        print(f"[ipsy-voice] fichiers vérifiés en {time.perf_counter() - t:.1f} s", flush=True)
 
-        import cactus
 
-        threads = _cpus()
-        cactus.set_threads(threads)
-        r = routyo.Routyo(os.path.dirname(paths["routyo.npz"]), stock=stock)
-        decoder = routyo.whistle_module().Whistle(r.kreyol.model.weights)
-        _state.update(routyo=r, decoder=decoder)
-        print(f"[ipsy-voice] prêt : {threads} threads, {time.perf_counter() - t:.1f} s", flush=True)
+def _ensure_loaded() -> float:
+    """Charge les modèles dans le processus courant (le worker GPU) s'ils ne le sont pas. Renvoie la durée."""
+    if _state:
+        return 0.0
+    if not _paths:
+        raise VoiceError("not_ready")
+    t = time.perf_counter()
+    spec = importlib.util.spec_from_file_location("routyo", _paths["routyo.py"])
+    routyo = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(routyo)  # module vérifié par SHA-256, importé sans toucher sys.path
+
+    import cactus
+
+    cactus.set_threads(_cpus())
+    r = routyo.Routyo(os.path.dirname(_paths["routyo.npz"]), stock=_paths["stock"])
+    decoder = routyo.whistle_module().Whistle(r.kreyol.model.weights)
+    _state.update(routyo=r, decoder=decoder)
+    return time.perf_counter() - t
 
 
 def decode_wav(data: bytes) -> np.ndarray:
@@ -137,13 +152,17 @@ def decode_wav(data: bytes) -> np.ndarray:
 
 
 def transcribe_samples(x: np.ndarray) -> dict:
-    if not _state:
-        raise VoiceError("not_ready")
-    r, decoder = _state["routyo"], _state["decoder"]
+    """Identification de la langue puis transcription. À exécuter dans l'appel @spaces.GPU."""
     with _lock:  # le moteur ne tient qu'un modèle à la fois : appels sérialisés
+        load_s = _ensure_loaded()
+        t = time.perf_counter()
+        r, decoder = _state["routyo"], _state["decoder"]
         rates = {d["language"]: d["rate"] for d in r.rates(x)}
         language = max(LANGS, key=lambda k: rates.get(k, 0.0))
         out = decoder.transcribe(x, language=language)
+        run_s = time.perf_counter() - t
+    # Durées seulement (aucun contenu) : utiles pour ajuster la durée GPU demandée.
+    print(f"[ipsy-voice] appel : {len(x) / RATE:.1f} s d'audio, chargement {load_s:.1f} s, calcul {run_s:.2f} s", flush=True)
     return {
         "language": language,
         "rates": rates,
@@ -151,21 +170,19 @@ def transcribe_samples(x: np.ndarray) -> dict:
     }
 
 
-def transcribe_b64(audio_b64: str) -> dict:
-    """Point d'entrée de l'API : base64 d'un WAV → {language, rates, transcript} ou {error}."""
+def decode_b64(audio_b64: str) -> np.ndarray:
+    """Validation dans le processus principal, AVANT l'appel GPU : une entrée invalide ne consomme pas de quota."""
+    if not isinstance(audio_b64, str) or not audio_b64:
+        raise VoiceError("bad_request")
+    if len(audio_b64) > MAX_B64_CHARS:
+        raise VoiceError("too_long")
     try:
-        if not isinstance(audio_b64, str) or not audio_b64:
-            raise VoiceError("bad_request")
-        if len(audio_b64) > MAX_B64_CHARS:
-            raise VoiceError("too_long")
-        try:
-            data = base64.b64decode(audio_b64, validate=True)
-        except (binascii.Error, ValueError):
-            raise VoiceError("bad_request") from None
-        return transcribe_samples(decode_wav(data))
-    except VoiceError as e:
-        print(f"[ipsy-voice] refus : {e.code}", flush=True)  # code seul, jamais le contenu
-        return {"error": e.code}
-    except Exception as e:  # noqa: BLE001
-        print(f"[ipsy-voice] erreur interne : {type(e).__name__}", flush=True)
-        return {"error": "internal"}
+        data = base64.b64decode(audio_b64, validate=True)
+    except (binascii.Error, ValueError):
+        raise VoiceError("bad_request") from None
+    return decode_wav(data)
+
+
+def error(code: str) -> dict:
+    print(f"[ipsy-voice] refus : {code}", flush=True)  # code seul, jamais le contenu
+    return {"error": code}

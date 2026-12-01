@@ -24,6 +24,7 @@ sur le moteur [Cactus](https://github.com/cactus-compute/cactus). Tout est Apach
 - Audio traité en mémoire, jamais écrit sur disque ni journalisé.
 - Télémétrie de cactus-compute désactivée (`CACTUS_TELEMETRY=0`).
 - Modèles téléchargés une fois au démarrage, à révision figée, contrôlés par SHA-256.
-- Exécution sur CPU, sans `@spaces.GPU` : aucun quota ZeroGPU consommé.
+- Identification + transcription dans une fonction `@spaces.GPU` à durée courte (5 à 15 s selon l'audio) :
+  chaque dictée consomme un peu du quota ZeroGPU quotidien (voir `DEPLOIEMENT.md`).
 
 Guide de déploiement : voir `DEPLOIEMENT.md`.

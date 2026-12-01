@@ -35,7 +35,10 @@ const SPACE_ERRORS: Record<string, number> = {
   bad_format: 415,
   bad_request: 400,
   not_ready: 503,
+  quota: 429, // quota ZeroGPU quotidien épuisé
+  gpu_busy: 503, // file ZeroGPU saturée ou durée refusée
 };
+const SPACE_CODES: Record<string, string> = { not_ready: "voice_sleeping", quota: "voice_quota", gpu_busy: "voice_busy" };
 
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
@@ -97,7 +100,7 @@ export async function POST(req: Request) {
           if ("error" in out) {
             console.warn(`[ipsy] voice: ${out.error}`);
             const status = SPACE_ERRORS[out.error] ?? 502;
-            const code = out.error === "not_ready" ? "voice_sleeping" : status === 502 ? "voice_unavailable" : out.error;
+            const code = SPACE_CODES[out.error] ?? (status === 502 ? "voice_unavailable" : out.error);
             return fail(status, code);
           }
           return Response.json(out, { headers: { "Cache-Control": "no-store" } });
