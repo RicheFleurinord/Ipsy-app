@@ -9,7 +9,7 @@ python_version: "3.11"
 app_file: app.py
 pinned: false
 license: apache-2.0
-short_description: Service vocal privé d'IPsy (langue + transcription kreyòl/français)
+short_description: "Service vocal IPsy : langue et transcription kreyòl"
 models:
   - jsbeaudry/Routyo
   - Cactus-Compute/whistle
