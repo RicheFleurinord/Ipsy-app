@@ -7,13 +7,24 @@ import { useI18n } from "@/lib/i18n/use-i18n";
 import { verifiedResources } from "@/lib/resources";
 
 /** Bandeau prioritaire : étapes de sécurité (partagé par /aide et l'auto-évaluation). */
-export function SafetySteps({ title, intro, children }: { title?: string; intro?: string; children?: ReactNode }) {
+export function SafetySteps({
+  title,
+  intro,
+  children,
+  headingLevel = "h1",
+}: {
+  title?: string;
+  intro?: string;
+  children?: ReactNode;
+  headingLevel?: "h1" | "h2";
+}) {
   const { t } = useI18n();
+  const Heading = headingLevel;
   return (
     <section className="rounded-3xl bg-nuit-900 p-6 text-white sm:p-8">
       <div className="flex items-center gap-4">
         <Avatar state="soutien" size={72} priority />
-        <h1 className="text-2xl font-extrabold leading-tight sm:text-3xl">{title ?? t.crisis.title}</h1>
+        <Heading className="text-2xl font-extrabold leading-tight sm:text-3xl">{title ?? t.crisis.title}</Heading>
       </div>
       <p className="mt-4 text-ciel-100/80">{intro ?? t.crisis.intro}</p>
       <ol className="mt-6 space-y-4">

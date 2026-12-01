@@ -118,6 +118,17 @@ test("texte libre (Q37) et questions d'information non comptés", () => {
   assert.equal(r.wantsSupport, true);
 });
 
+test("questions de sécurité passées → riskUnanswered, sans niveau 4", () => {
+  const a = fill(0, false);
+  a[43] = "skip";
+  const r = computeResult(a);
+  assert.equal(r.riskUnanswered, true);
+  assert.equal(r.level, 1);
+  assert.equal(computeResult({}).riskUnanswered, true);
+  assert.equal(computeResult(fill(0, false)).riskUnanswered, false);
+  assert.equal(computeResult({ 42: "yes" }).riskUnanswered, false); // déjà niveau 4
+});
+
 test("parseSummary n'accepte que niveau et sections valides", () => {
   assert.deepEqual(parseSummary({ level: 2, sections: ["B", "X", "B", "D"] }), { level: 2, sections: ["B", "D"] });
   assert.equal(parseSummary({ level: 5, sections: [] }), null);

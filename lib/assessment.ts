@@ -125,6 +125,8 @@ export type AssessmentResult = {
   riskFlag: boolean;
   /** « Oui » à Q41. */
   heavyFlag: boolean;
+  /** Au moins une question Q42–Q46 sans « Non » explicite (passée, « préfère ne pas répondre », non vue). */
+  riskUnanswered: boolean;
   scoredCount: number;
   lowData: boolean;
   /** « Oui » à Q40 (souhaite un accompagnement). */
@@ -174,6 +176,8 @@ export function computeResult(answers: Record<number, Answer>): AssessmentResult
 
   const riskFlag = QUESTIONS.some((x) => isRiskAnswer(x.n, answers[x.n]));
   const heavyFlag = answers[41] === "yes";
+  // On ne conclut jamais que la personne est en sécurité si elle n'a pas répondu « Non » aux questions de risque.
+  const riskUnanswered = !riskFlag && QUESTIONS.some((x) => x.role === "risk" && answers[x.n] !== "no");
 
   // Règles d'orientation (SEUILS PROVISOIRES), évaluées de la plus grave à la moins grave :
   let level: Level = 1;
@@ -202,6 +206,7 @@ export function computeResult(answers: Record<number, Answer>): AssessmentResult
     hardestSections,
     riskFlag,
     heavyFlag,
+    riskUnanswered,
     scoredCount,
     lowData: scoredCount < THRESHOLDS.minScoredAnswers,
     wantsSupport: answers[40] === "yes",

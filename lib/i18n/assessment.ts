@@ -1,7 +1,9 @@
 /**
  * Textes du module d'auto-évaluation.
  * - Kreyòl : questions et titres de sections repris À L'IDENTIQUE de docs/PROPOSITION_QUESTIONNAIRE.md,
- *   sauf le titre de la section D, remplacé par un libellé neutre (aucun nom de trouble à l'écran).
+ *   sauf le titre de la section D, remplacé par un libellé neutre. Les titres B et C (« anksyete »,
+ *   « twomatik ») restent ceux du document pendant les questions ; l'écran de résultat n'utilise que
+ *   les libellés neutres `result`.
  * - Français : traduction fidèle, tutoiement comme le reste de l'interface.
  * - `result` : libellés neutres utilisés sur l'écran de résultat (aucun nom de trouble).
  * Les deux versions doivent être relues par des professionnels et des locuteurs haïtiens.
@@ -71,7 +73,11 @@ const fr = {
         text: "Une de tes réponses indique un risque pour ta sécurité. Contacte maintenant une personne de confiance ou les secours, et ouvre la page d'aide.",
       },
     } as Record<1 | 2 | 3 | 4, { title: string; text: string }>,
-    lowData: "Tu as répondu à peu de questions : ce résultat est encore moins précis.",
+    lowData: "Tu as répondu à peu de questions : ce résultat ne permet pas de dire comment tu vas. Tu peux refaire le questionnaire quand tu veux, ou en parler à IPsy ou à une personne de confiance.",
+    lowDataTitle: "Pas assez de réponses pour une orientation",
+    riskUnanswered:
+      "Tu n'as pas répondu à certaines questions sur ta sécurité. Si tu te sens en danger ou si tu penses à te faire du mal, ouvre la page d'aide et contacte une personne de confiance.",
+    riskUnansweredCta: "Ouvrir la page d'aide",
     hardestTitle: "Les domaines qui semblent les plus difficiles pour toi",
     noHardest: "Aucun domaine ne ressort particulièrement.",
     wantsSupport: "Tu as indiqué que tu aimerais un accompagnement psychologique : c'est une bonne démarche.",
@@ -222,7 +228,11 @@ const ht: AssessmentDict = {
         text: "Youn nan repons ou yo montre gen yon risk pou sekirite w. Kontakte yon moun ou fè konfyans oswa sèvis sekou yo kounye a, epi louvri paj èd la.",
       },
     },
-    lowData: "Ou reponn sèlman kèk kesyon : rezilta a mwens presi toujou.",
+    lowData: "Ou reponn sèlman kèk kesyon : rezilta sa a pa ka di kijan ou ye. Ou ka refè kesyonè a lè w vle, oswa pale de sa ak IPsy oswa ak yon moun ou fè konfyans.",
+    lowDataTitle: "Pa gen ase repons pou yon oryantasyon",
+    riskUnanswered:
+      "Ou pa reponn kèk kesyon sou sekirite w. Si ou santi w an danje oswa si w ap panse fè tèt ou mal, louvri paj èd la epi kontakte yon moun ou fè konfyans.",
+    riskUnansweredCta: "Louvri paj èd la",
     hardestTitle: "Domèn ki sanble pi difisil pou ou",
     noHardest: "Pa gen okenn domèn ki parèt pi difisil pase lòt yo.",
     wantsSupport: "Ou di ou ta renmen jwenn akonpayman sikolojik : se yon bon desizyon.",

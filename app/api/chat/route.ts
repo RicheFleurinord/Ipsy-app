@@ -2,6 +2,7 @@ import { buildSystemPrompt } from "@/lib/ai/system-prompt";
 import { configuredProviders, ProviderError, streamFrom, type ChatMessage } from "@/lib/ai/provider";
 import { keywordLevel, maxLevel, parseLevelTag, type Level } from "@/lib/ai/safety";
 import { parseSummary } from "@/lib/assessment";
+import { createNumberGuard } from "@/lib/ai/number-guard";
 
 // POST n'est jamais mis en cache ; runtime Node.js par défaut.
 
@@ -88,16 +89,21 @@ export async function POST(req: Request) {
 
       const level = maxLevel(kwLevel, tagLevel ?? "vert");
       const enc = new TextEncoder();
+      // Aucune ressource n'est vérifiée : tout numéro « mémorisé » par le modèle est retiré avant affichage.
+      const guard = createNumberGuard(lang === "ht" ? "[nimewo ki pa verifye, retire]" : "[numéro non vérifié retiré]");
       const stream = new ReadableStream<Uint8Array>({
         async start(controller) {
-          controller.enqueue(enc.encode(`${level}\n${content}`));
+          controller.enqueue(enc.encode(`${level}\n${guard.push(content)}`));
           if (!finished) {
             try {
-              for await (const chunk of gen) controller.enqueue(enc.encode(chunk.replace(TAG_RE, "")));
+              for await (const chunk of gen) controller.enqueue(enc.encode(guard.push(chunk.replace(TAG_RE, ""))));
             } catch {
-              controller.enqueue(enc.encode("\n[[IPSY_ERROR]]"));
+              controller.enqueue(enc.encode(guard.flush() + "\n[[IPSY_ERROR]]"));
+              controller.close();
+              return;
             }
           }
+          controller.enqueue(enc.encode(guard.flush()));
           controller.close();
         },
       });

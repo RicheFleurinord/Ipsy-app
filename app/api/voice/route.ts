@@ -46,7 +46,8 @@ export async function POST(req: Request) {
 
   const base = process.env.VOICE_API_URL?.trim().replace(/\/+$/, "");
   const token = process.env.VOICE_API_TOKEN?.trim();
-  if (!base) return fail(503, "voice_config");
+  // Sans jeton, le Space serait public (appelable par tous, quota partagé) : refusé par conception.
+  if (!base || !token) return fail(503, "voice_config");
 
   if (!(req.headers.get("content-type") ?? "").startsWith("audio/wav")) return fail(415, "bad_format");
   if (Number(req.headers.get("content-length") ?? 0) > MAX_BYTES) return fail(413, "too_long");
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
   if (audio.byteLength > MAX_BYTES) return fail(413, "too_long");
   if (audio.byteLength < 44) return fail(415, "bad_format");
 
-  const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
   const signal = AbortSignal.any([req.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]);
 
   try {

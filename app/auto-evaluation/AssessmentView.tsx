@@ -247,7 +247,9 @@ function ResultScreen() {
   const a = t.assessment;
   const s = useAssessment();
   const r = computeResult(s.answers);
-  const lv = a.result.levels[r.level];
+  // Trop peu de réponses : pas de formulation rassurante (sauf niveau 4 ou 3, qui orientent vers de l'aide).
+  const neutral = r.lowData && r.level <= 2;
+  const lv = neutral ? { title: a.result.lowDataTitle, text: a.result.lowData } : a.result.levels[r.level];
   const tone =
     r.level === 4
       ? "bg-orange-600 text-white"
@@ -267,7 +269,7 @@ function ResultScreen() {
     <div>
       {r.level === 4 && (
         <div className="mb-6">
-          <SafetySteps title={a.safety.title} intro={a.safety.text} />
+          <SafetySteps title={a.safety.title} intro={a.safety.text} headingLevel="h2" />
           <VerifiedResources />
         </div>
       )}
@@ -279,8 +281,17 @@ function ResultScreen() {
         <p className="text-xs font-bold uppercase tracking-wide opacity-80">{fmt(a.result.level, { n: r.level })}</p>
         <p className="mt-1 text-2xl font-extrabold">{lv.title}</p>
         <p className="mt-2 text-[15px] leading-relaxed opacity-90">{lv.text}</p>
-        {r.lowData && <p className="mt-3 text-sm font-semibold opacity-90">{a.result.lowData}</p>}
+        {r.lowData && !neutral && <p className="mt-3 text-sm font-semibold opacity-90">{a.result.lowData}</p>}
       </section>
+
+      {r.riskUnanswered && (
+        <section role="note" className="mt-4 flex flex-col gap-3 rounded-3xl bg-orange-50 p-5 text-[15px] text-orange-950 ring-1 ring-orange-200 sm:flex-row sm:items-center dark:bg-orange-950/30 dark:text-orange-100 dark:ring-orange-900">
+          <p className="flex-1">{a.result.riskUnanswered}</p>
+          <Link href="/aide" className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-orange-600 px-5 font-bold text-white hover:bg-orange-700">
+            <IconLifebuoy /> {a.result.riskUnansweredCta}
+          </Link>
+        </section>
+      )}
 
       <section className="mt-6">
         <h2 className="text-lg font-bold">{a.result.hardestTitle}</h2>
