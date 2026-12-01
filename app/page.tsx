@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { LangSwitch } from "@/components/Shell";
-import { IconArrow, IconBook, IconChart, IconChat, IconGlobe, IconHeart, IconLeaf, IconShield, IconClock } from "@/components/icons";
+import { IconArrow, IconBook, IconClipboard, IconChart, IconChat, IconGlobe, IconHeart, IconLeaf, IconShield, IconClock } from "@/components/icons";
 import { thoughtOfTheDay } from "@/lib/i18n/dictionary";
 import { useI18n } from "@/lib/i18n/use-i18n";
 import { useSyncExternalStore } from "react";
@@ -105,6 +105,7 @@ export default function Home() {
         <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{t.home.toolsTitle}</h2>
         <div className="mt-6 divide-y divide-nuit-900/10 overflow-hidden rounded-3xl bg-white ring-1 ring-nuit-900/5 dark:divide-white/10 dark:bg-nuit-900 dark:ring-white/5">
           {[
+            { href: "/auto-evaluation", label: t.assessment.nav, text: t.assessment.homeText, Icon: IconClipboard },
             { href: "/journal", label: t.nav.journal, text: t.home.tools.journal, Icon: IconBook },
             { href: "/evolution", label: t.nav.progress, text: t.home.tools.progress, Icon: IconChart },
             { href: "/bien-etre", label: t.nav.wellbeing, text: t.home.tools.wellbeing, Icon: IconLeaf },

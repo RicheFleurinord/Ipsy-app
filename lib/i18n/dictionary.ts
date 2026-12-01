@@ -1,4 +1,5 @@
 export type Lang = "fr" | "ht";
+import { assessmentTexts } from "./assessment";
 
 const fr = {
   langName: "Français",
@@ -218,6 +219,7 @@ const fr = {
       "Les textes créoles et les scénarios de crise doivent être relus par des professionnels et des locuteurs haïtiens avant un lancement public.",
     ],
   },
+  assessment: assessmentTexts.fr,
   footer: {
     rights: "IPsy — un projet IMPACTIS Group · Ayiti AI Hackathon 2026",
     disclaimer: "IPsy ne remplace pas un professionnel de santé ni les services d'urgence.",
@@ -444,6 +446,7 @@ const ht: Dict = {
       "Tèks kreyòl yo ak senaryo kriz yo dwe relize pa pwofesyonèl ak moun ki pale kreyòl anvan yon lansman piblik.",
     ],
   },
+  assessment: assessmentTexts.ht,
   footer: {
     rights: "IPsy — yon pwojè IMPACTIS Group · Ayiti AI Hackathon 2026",
     disclaimer: "IPsy pa ranplase yon pwofesyonèl sante ni sèvis ijans yo.",

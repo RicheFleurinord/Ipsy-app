@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { useI18n, useTheme } from "@/lib/i18n/use-i18n";
 import {
-  IconBook, IconChart, IconChat, IconHome, IconLeaf, IconLifebuoy, IconMoon, IconSun, IconUser,
+  IconBook, IconChart, IconChat, IconClipboard, IconHome, IconLeaf, IconLifebuoy, IconMoon, IconSun, IconUser,
 } from "./icons";
 
 export function useNavItems() {
@@ -14,6 +14,7 @@ export function useNavItems() {
   return [
     { href: "/", label: t.nav.home, Icon: IconHome },
     { href: "/discuter", label: t.nav.chat, Icon: IconChat },
+    { href: "/auto-evaluation", label: t.assessment.nav, short: t.assessment.navShort, Icon: IconClipboard },
     { href: "/journal", label: t.nav.journal, Icon: IconBook },
     { href: "/evolution", label: t.nav.progress, Icon: IconChart },
     { href: "/bien-etre", label: t.nav.wellbeing, Icon: IconLeaf },
@@ -134,8 +135,8 @@ export function BottomNav() {
       aria-label="Navigation mobile"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-nuit-900/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden dark:border-white/10 dark:bg-nuit-950/95"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-5">
-        {items.map(({ href, label, Icon }) => {
+      <ul className="mx-auto grid max-w-lg grid-cols-6">
+        {items.map(({ href, label, short, Icon }) => {
           const active = href === "/" ? path === "/" : path.startsWith(href);
           return (
             <li key={href}>
@@ -146,7 +147,7 @@ export function BottomNav() {
                 }`}
               >
                 <Icon width={22} height={22} />
-                {label}
+                {short ?? label}
               </Link>
             </li>
           );

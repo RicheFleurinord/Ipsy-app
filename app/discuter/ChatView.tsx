@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import Avatar, { type AvatarState } from "@/components/Avatar";
-import { IconAlert, IconFlag, IconLifebuoy, IconPlus, IconSend, IconShield, IconTrash } from "@/components/icons";
+import { IconAlert, IconClipboard, IconFlag, IconLifebuoy, IconPlus, IconSend, IconShield, IconTrash } from "@/components/icons";
+import { assessmentStore, useAssessment } from "@/lib/assessment-store";
 import type { Level } from "@/lib/ai/safety";
 import { chatStore, useChatMessages, useNoticeAccepted, type UiMessage } from "@/lib/chat-store";
 import { useI18n } from "@/lib/i18n/use-i18n";
@@ -36,6 +37,7 @@ export default function ChatView() {
   const { t, lang } = useI18n();
   const messages = useChatMessages();
   const noticeAccepted = useNoticeAccepted();
+  const shared = useAssessment().shared;
   const [input, setInput] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [focused, setFocused] = useState(false);
@@ -88,6 +90,8 @@ export default function ChatView() {
         body: JSON.stringify({
           lang,
           messages: history.map((m) => ({ role: m.role, content: m.content })),
+          // Seulement si la personne l'a activé : niveau + sections, jamais les réponses.
+          ...(shared ? { assessment: shared } : {}),
         }),
       });
 
@@ -177,6 +181,9 @@ export default function ChatView() {
         <p className="mt-5 text-lg font-semibold" aria-live="polite">{statusLabel}</p>
         <p className="mt-1 text-center text-sm text-ciel-100/60">{t.chat.langHint}</p>
         <div className="mt-auto w-full space-y-2">
+          <Link href="/auto-evaluation" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm font-semibold hover:bg-white/15">
+            <IconClipboard /> {t.assessment.chatLink}
+          </Link>
           <Link href="/aide" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-600 px-4 py-3 text-sm font-bold hover:bg-orange-700">
             <IconLifebuoy /> {t.help.button}
           </Link>
@@ -201,6 +208,16 @@ export default function ChatView() {
           <button onClick={() => reset(true)} aria-label={t.chat.clear} title={t.chat.clear} className="grid h-11 w-11 place-items-center rounded-full hover:bg-nuit-900/5 dark:hover:bg-white/10"><IconTrash /></button>
           <Link href="/aide" aria-label={t.help.button} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-orange-600 px-3 text-sm font-bold text-white"><IconLifebuoy /> {t.help.short}</Link>
         </div>
+
+        {shared && (
+          <div className="flex items-center gap-2 border-b border-turq-500/20 bg-turq-400/10 px-4 py-2 text-xs sm:px-6">
+            <IconClipboard width={16} height={16} className="shrink-0 text-turq-600" />
+            <span className="flex-1">{t.assessment.chatBanner.replace("{n}", String(shared.level))}</span>
+            <button onClick={() => assessmentStore.set({ shared: null })} className="shrink-0 font-semibold underline">
+              {t.assessment.chatBannerRemove}
+            </button>
+          </div>
+        )}
 
         {/* Fil de discussion */}
         <div className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6" aria-live="polite">
@@ -267,6 +284,9 @@ export default function ChatView() {
                   </button>
                 ))}
               </div>
+              <Link href="/auto-evaluation" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-turq-600 hover:underline lg:hidden dark:text-turq-400">
+                <IconClipboard width={16} height={16} /> {t.assessment.chatLink}
+              </Link>
             </div>
           )}
           <div ref={endRef} />

@@ -1,6 +1,31 @@
 import type { Lang } from "../i18n/dictionary";
+import type { AssessmentSummary } from "../assessment";
+import { assessmentTexts } from "../i18n/assessment";
 
-export function buildSystemPrompt(uiLang: Lang): string {
+/** Contexte facultatif : uniquement niveau + domaines, jamais les réponses au questionnaire. */
+function assessmentContext(s: AssessmentSummary | null | undefined): string {
+  if (!s) return "";
+  const labels = s.sections.map((id) => assessmentTexts.fr.sections[id].result).join(", ") || "aucun domaine particulier";
+  const lines = [
+    "",
+    "",
+    "CONTEXTE FACULTATIF PARTAGÉ PAR LA PERSONNE",
+    `La personne a rempli l'auto-évaluation d'IPsy (questionnaire non validé, seuils provisoires) et a choisi de partager ce résumé : niveau d'orientation indicatif ${s.level} sur 4 ; domaines les plus difficiles : ${labels}.`,
+    "- Utilise-le uniquement pour adapter ton écoute. Ce n'est PAS un diagnostic : ne le présente jamais comme tel et ne nomme aucun trouble.",
+    "- Ne demande pas le détail de ses réponses. Tu peux mentionner simplement qu'elle a partagé ce résumé si c'est utile.",
+  ];
+  if (s.level >= 3) {
+    lines.push("- Encourage avec douceur à consulter un professionnel ou à parler à une personne de confiance.");
+  }
+  if (s.level === 4) {
+    lines.push(
+      "- Niveau 4 : une réponse a signalé un risque pour sa sécurité. Demande-lui directement si elle est en sécurité en ce moment, propose une aide humaine immédiate et le bouton « Besoin d'aide maintenant ? ». Utilise au minimum le marqueur [[orange]], et [[rouge]] si elle confirme un danger ou une intention de se faire du mal.",
+    );
+  }
+  return lines.join("\n");
+}
+
+export function buildSystemPrompt(uiLang: Lang, assessment?: AssessmentSummary | null): string {
   return `Tu es IPsy, un assistant conversationnel haïtien de soutien émotionnel, développé par IMPACTIS Group. Ta devise : « Écouter. Comprendre. Soutenir. »
 
 IDENTITÉ ET LIMITES
@@ -37,5 +62,5 @@ CONFIDENTIALITÉ
 - Ne demande pas de nom complet, d'adresse précise, de numéro ou d'autres données personnelles.
 
 FORMAT OBLIGATOIRE
-Commence TOUJOURS ta réponse par exactement un marqueur sur la première ligne : [[vert]] ou [[orange]] ou [[rouge]]. Puis, à la ligne suivante, ta réponse à l'utilisateur. N'écris le marqueur qu'une seule fois et ne le mentionne jamais.`;
+Commence TOUJOURS ta réponse par exactement un marqueur sur la première ligne : [[vert]] ou [[orange]] ou [[rouge]]. Puis, à la ligne suivante, ta réponse à l'utilisateur. N'écris le marqueur qu'une seule fois et ne le mentionne jamais.${assessmentContext(assessment)}`;
 }

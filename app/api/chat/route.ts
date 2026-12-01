@@ -1,6 +1,7 @@
 import { buildSystemPrompt } from "@/lib/ai/system-prompt";
 import { configuredProviders, ProviderError, streamFrom, type ChatMessage } from "@/lib/ai/provider";
 import { keywordLevel, maxLevel, parseLevelTag, type Level } from "@/lib/ai/safety";
+import { parseSummary } from "@/lib/assessment";
 
 // POST n'est jamais mis en cache ; runtime Node.js par défaut.
 
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   if (rateLimited(ip)) return fail(429, "rate");
 
-  let body: { messages?: unknown; lang?: unknown };
+  let body: { messages?: unknown; lang?: unknown; assessment?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -56,8 +57,12 @@ export async function POST(req: Request) {
   const providers = configuredProviders();
   if (providers.length === 0) return fail(503, "config");
 
-  const kwLevel = keywordLevel(last.content);
-  const system = buildSystemPrompt(lang);
+  // Résumé d'auto-évaluation facultatif (niveau + sections uniquement, validé strictement).
+  const summary = parseSummary(body.assessment);
+  // Un niveau 4 partagé (réponse à risque en section H) impose au moins « orange » :
+  // la carte de sécurité reste visible tant que le résumé est partagé.
+  const kwLevel = maxLevel(keywordLevel(last.content), summary?.level === 4 ? "orange" : "vert");
+  const system = buildSystemPrompt(lang, summary);
 
   let lastCode = "upstream";
   for (const provider of providers) {
