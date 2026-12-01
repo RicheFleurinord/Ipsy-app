@@ -1,6 +1,7 @@
 /**
  * Textes du module d'auto-évaluation.
- * - Kreyòl : questions et titres de sections repris À L'IDENTIQUE de docs/PROPOSITION_QUESTIONNAIRE.md.
+ * - Kreyòl : questions et titres de sections repris À L'IDENTIQUE de docs/PROPOSITION_QUESTIONNAIRE.md,
+ *   sauf le titre de la section D, remplacé par un libellé neutre (aucun nom de trouble à l'écran).
  * - Français : traduction fidèle, tutoiement comme le reste de l'interface.
  * - `result` : libellés neutres utilisés sur l'écran de résultat (aucun nom de trouble).
  * Les deux versions doivent être relues par des professionnels et des locuteurs haïtiens.
@@ -101,7 +102,7 @@ const fr = {
     A: { title: "Expérience de l'insécurité et de la violence", result: "Insécurité et violence vécues" },
     B: { title: "Stress et anxiété", result: "Peur et tension" },
     C: { title: "Conséquences des expériences traumatiques", result: "Souvenirs d'expériences difficiles" },
-    D: { title: "État émotionnel et signes de dépression", result: "Moral et espoir" },
+    D: { title: "État émotionnel et moral", result: "Moral et espoir" },
     E: { title: "Sommeil et problèmes physiques", result: "Sommeil et corps" },
     F: { title: "Impact sur la vie quotidienne", result: "Vie quotidienne" },
     G: { title: "Soutien familial et soutien social", result: "Soutien autour de toi (peu de soutien)" },
@@ -252,7 +253,7 @@ const ht: AssessmentDict = {
     A: { title: "Eksperyans ak ensekirite ak vyolans", result: "Ensekirite ak vyolans ou viv" },
     B: { title: "Estrès ak anksyete", result: "Laperèz ak tansyon" },
     C: { title: "Konsekans eksperyans twomatik", result: "Souvni eksperyans difisil" },
-    D: { title: "Eta emosyonèl ak siy depresyon", result: "Moral ak espwa" },
+    D: { title: "Eta emosyonèl ak moral", result: "Moral ak espwa" },
     E: { title: "Dòmi ak pwoblèm fizik", result: "Dòmi ak kò" },
     F: { title: "Enpak sou lavi chak jou", result: "Lavi chak jou" },
     G: { title: "Sipò fanmi ak sipò sosyal", result: "Sipò bò kote w (pa gen ase sipò)" },
