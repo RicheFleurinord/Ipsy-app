@@ -13,3 +13,4 @@ out/
 # Fichiers générés par TypeScript / Next.js
 *.tsbuildinfo
 next-env.d.ts
+__pycache__/

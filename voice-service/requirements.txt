@@ -1,0 +1,7 @@
+# gradio est fourni par le Space (sdk_version dans README.md) : ne pas l'ajouter ici.
+# Moteur figé : cactus-compute épingle lui-même la version et l'empreinte de la bibliothèque native.
+cactus-compute==4.1.0
+numpy>=1.26,<3
+huggingface_hub
+# Paquet ZeroGPU, géré par la plateforme Hugging Face.
+spaces

@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import Avatar, { type AvatarState } from "@/components/Avatar";
-import { IconAlert, IconClipboard, IconFlag, IconLifebuoy, IconPlus, IconSend, IconShield, IconTrash } from "@/components/icons";
+import { IconAlert, IconClipboard, IconFlag, IconLifebuoy, IconMic, IconPlus, IconSend, IconShield, IconSpeaker, IconStop, IconTrash } from "@/components/icons";
 import { assessmentStore, useAssessment } from "@/lib/assessment-store";
 import type { Level } from "@/lib/ai/safety";
 import { chatStore, useChatMessages, useNoticeAccepted, type UiMessage } from "@/lib/chat-store";
 import { useI18n } from "@/lib/i18n/use-i18n";
 import { readLocal, STORAGE_KEYS, writeLocal } from "@/lib/local-store";
+import { guessLang } from "@/lib/voice/lang";
+import { useRecorder } from "@/lib/voice/use-recorder";
+import { useSpeech } from "@/lib/voice/use-speech";
 
 type Status = "idle" | "loading" | "streaming";
 
@@ -46,6 +49,13 @@ export default function ChatView() {
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
+  // Voix (bêta) : dictée → transcription modifiable, jamais envoyée automatiquement.
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [voiceLang, setVoiceLang] = useState<"ht" | "fr" | null>(null);
+  const recorder = useRecorder(transcribe);
+  const speech = useSpeech();
+
   const lastAssistant = [...messages].reverse().find((m) => m.role !== "user");
   const currentLevel: Level = lastAssistant?.level ?? "vert";
   const hasError = !!lastAssistant?.errorCode;
@@ -54,6 +64,9 @@ export default function ChatView() {
   let avatar: AvatarState = "repos";
   if (status === "loading") avatar = "reflexion";
   else if (status === "streaming") avatar = currentLevel === "rouge" ? "alerte" : "parole";
+  else if (recorder.state === "recording") avatar = "ecoute";
+  else if (voiceBusy || recorder.state === "converting") avatar = "reflexion";
+  else if (speech.speakingId) avatar = "parole";
   else if (focused && input.trim()) avatar = "ecoute";
   else if (currentLevel === "rouge" || hasError) avatar = "alerte";
   else if (currentLevel === "orange" || afterglow) avatar = "soutien";
@@ -66,10 +79,52 @@ export default function ChatView() {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  async function transcribe(wav: Blob) {
+    setVoiceBusy(true);
+    setVoiceError(null);
+    setVoiceLang(null);
+    try {
+      const res = await fetch("/api/voice", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav });
+      const j = (await res.json().catch(() => ({ error: "voice_unavailable" }))) as {
+        error?: string;
+        transcript?: string;
+        language?: "ht" | "fr";
+      };
+      if (!res.ok || j.error) {
+        setVoiceError(j.error ?? "generic");
+        return;
+      }
+      const text = (j.transcript ?? "").trim();
+      if (!text) {
+        setVoiceError("empty");
+        return;
+      }
+      // Le texte s'ajoute à la saisie : la personne le relit et le corrige avant d'envoyer.
+      setInput((cur) => ((cur.trim() ? cur.trimEnd() + " " : "") + text).slice(0, 2000));
+      setVoiceLang(j.language ?? null);
+      inputRef.current?.focus();
+    } catch {
+      setVoiceError("voice_unavailable");
+    } finally {
+      setVoiceBusy(false);
+    }
+  }
+
+  const voiceErrorCode = voiceError ?? recorder.error;
+  const voiceErrorText = voiceErrorCode
+    ? voiceErrorCode === "empty"
+      ? t.chat.voice.empty
+      : t.chat.voice.errors[voiceErrorCode] ?? t.chat.voice.errors.generic
+    : null;
+  const fmtTime = (sec: number) => `0:${String(sec).padStart(2, "0")}`;
+
   async function send(text: string) {
     const content = text.trim();
     if (!content || status !== "idle") return;
     setInput("");
+    setVoiceLang(null);
+    setVoiceError(null);
+    speech.stop();
     setAfterglow(false);
 
     const userMsg: UiMessage = { id: uid(), role: "user", content };
@@ -157,6 +212,10 @@ export default function ChatView() {
     if (confirmFirst && chatStore.get().length && !window.confirm(t.chat.clearConfirm)) return;
     abortRef.current?.abort();
     abortRef.current = null;
+    recorder.cancel();
+    speech.stop();
+    setVoiceError(null);
+    setVoiceLang(null);
     chatStore.set([]);
     setStatus("idle");
     setAfterglow(false);
@@ -246,6 +305,15 @@ export default function ChatView() {
                   {m.level === "orange" && <SafetyCard tone="orange" title={t.chat.orangeTitle} text={t.chat.orangeText} cta={t.chat.openHelp} />}
                   <div className="ml-1 mt-1 flex items-center gap-3 text-xs text-nuit-900/45 dark:text-ciel-100/40">
                     <span>IA · IPsy</span>
+                    {speech.available && status === "idle" && guessLang(m.content) === "fr" && (
+                      <button
+                        onClick={() => (speech.speakingId === m.id ? speech.stop() : speech.speak(m.id, m.content))}
+                        className="inline-flex items-center gap-1 hover:text-nuit-900 dark:hover:text-white"
+                      >
+                        {speech.speakingId === m.id ? <IconStop width={14} height={14} /> : <IconSpeaker width={14} height={14} />}
+                        {speech.speakingId === m.id ? t.chat.voice.stopListen : t.chat.voice.listen}
+                      </button>
+                    )}
                     {m.reported ? (
                       <span>{t.chat.reported}</span>
                     ) : (
@@ -300,7 +368,56 @@ export default function ChatView() {
           }}
           className="border-t border-nuit-900/5 p-3 sm:p-4 dark:border-white/5"
         >
+          {recorder.state === "recording" && (
+            <div role="status" className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200 dark:bg-red-950/40 dark:text-red-100 dark:ring-red-900">
+              <span className="h-3 w-3 shrink-0 animate-pulse rounded-full bg-red-600" aria-hidden />
+              <span className="font-bold">{t.chat.voice.micActive}</span>
+              <span className="tabular-nums">{fmtTime(recorder.elapsed)} / 0:30</span>
+              <BetaBadge label={t.chat.voice.beta} />
+              <span className="ml-auto flex gap-1">
+                <button type="button" onClick={recorder.cancel} className="min-h-10 rounded-xl px-3 font-semibold hover:bg-red-100 dark:hover:bg-red-900/40">
+                  {t.chat.voice.cancel}
+                </button>
+                <button type="button" onClick={recorder.stop} autoFocus className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-red-600 px-3 font-bold text-white hover:bg-red-700">
+                  <IconStop width={16} height={16} /> {t.chat.voice.stop}
+                </button>
+              </span>
+            </div>
+          )}
+          {(voiceBusy || recorder.state === "converting") && (
+            <p role="status" className="mb-2 flex items-center gap-2 px-1 text-sm text-nuit-900/70 dark:text-ciel-100/70">
+              <span className="typing-dot h-2 w-2 rounded-full bg-turq-500" /> {t.chat.voice.processing}
+            </p>
+          )}
+          {voiceLang && !voiceBusy && (
+            <p className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-nuit-900/65 dark:text-ciel-100/65">
+              <BetaBadge label={t.chat.voice.beta} /> {t.chat.voice.hint} · {t.chat.voice.detected} : {t.chat.voice.langs[voiceLang]}
+            </p>
+          )}
+          {voiceErrorText && (
+            <p role="alert" className="mb-2 flex items-start gap-2 rounded-xl bg-orange-50 px-3 py-2 text-sm text-orange-900 ring-1 ring-orange-200 dark:bg-orange-950/40 dark:text-orange-100 dark:ring-orange-900">
+              <IconAlert className="mt-0.5 shrink-0" width={16} height={16} /> {voiceErrorText}
+            </p>
+          )}
           <div className="flex items-end gap-2 rounded-2xl bg-ciel-50 p-2 ring-1 ring-nuit-900/10 focus-within:ring-2 focus-within:ring-turq-500 dark:bg-nuit-950 dark:ring-white/10">
+            <button
+              type="button"
+              onClick={() => {
+                setVoiceError(null);
+                recorder.setError(null);
+                speech.stop();
+                void recorder.start();
+              }}
+              disabled={!noticeAccepted || busy || voiceBusy || recorder.state !== "idle"}
+              aria-label={t.chat.voice.mic}
+              title={t.chat.voice.mic}
+              className="relative grid h-11 w-11 shrink-0 place-items-center rounded-xl text-nuit-900 ring-1 ring-nuit-900/15 transition hover:bg-white disabled:opacity-40 dark:text-ciel-100 dark:ring-white/15 dark:hover:bg-white/10"
+            >
+              <IconMic />
+              <span className="absolute -right-1.5 -top-1.5 rounded-full bg-turq-600 px-1.5 py-px text-[9px] font-bold uppercase leading-tight text-white">
+                {t.chat.voice.beta}
+              </span>
+            </button>
             <label htmlFor="chat-input" className="sr-only">{t.chat.placeholder}</label>
             <textarea
               id="chat-input"
@@ -337,6 +454,12 @@ export default function ChatView() {
 
       {!noticeAccepted && <Notice />}
     </div>
+  );
+}
+
+function BetaBadge({ label }: { label: string }) {
+  return (
+    <span className="rounded-full bg-turq-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{label}</span>
   );
 }
 

@@ -8,7 +8,7 @@ Devise : **Écouter. Comprendre. Soutenir.** — MVP pour l'Ayiti AI Hackathon 2
 - Next.js (App Router) + React + TypeScript + Tailwind CSS
 - Route Handler `app/api/chat/route.ts` pour l'IA (clé côté serveur uniquement, via `process.env`)
 - Aucune base de données pour le MVP ; `localStorage` seulement pour données de démo non sensibles (journal, humeurs)
-- Déploiement : Vercel Hobby (gratuit) + GitHub `IMPACTIS/Ipsy`
+- Déploiement : Vercel Hobby (gratuit) + GitHub `RicheFleurinord/Ipsy-app`
 - Budget : zéro. Vérifier les conditions réelles d'un free tier avant de l'utiliser.
 
 ## Priorités
