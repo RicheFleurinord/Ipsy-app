@@ -67,8 +67,9 @@ export default function ChatView() {
   else if (recorder.state === "recording") avatar = "ecoute";
   else if (voiceBusy || recorder.state === "converting") avatar = "reflexion";
   else if (speech.speakingId) avatar = "parole";
-  else if (focused && input.trim()) avatar = "ecoute";
+  // Erreur API ou niveau rouge : l'alerte reste prioritaire sur l'écoute (mapping CLAUDE.md).
   else if (currentLevel === "rouge" || hasError) avatar = "alerte";
+  else if (focused && input.trim()) avatar = "ecoute";
   else if (currentLevel === "orange" || afterglow) avatar = "soutien";
 
   const statusLabel = hasError && status === "idle" ? t.chat.systemLabel : t.chat.states[avatar];
@@ -198,8 +199,17 @@ export default function ChatView() {
         bad_request: t.chat.errorServer,
       };
       const msg = e instanceof TypeError ? t.chat.errorNetwork : map[code] ?? t.chat.errorServer;
-      chatStore.set((prev) => [...prev, { id: uid(), role: "system", content: msg, errorCode: code }]);
-      if (code !== "partial") setInput((cur) => cur || content);
+      if (code === "partial") {
+        chatStore.set((prev) => [...prev, { id: uid(), role: "system", content: msg, errorCode: code }]);
+      } else {
+        // Aucune réponse : le message repart dans la saisie et quitte l'historique,
+        // pour ne pas être envoyé deux fois à la nouvelle tentative.
+        chatStore.set((prev) => [
+          ...prev.filter((m) => m.id !== userMsg.id),
+          { id: uid(), role: "system", content: msg, errorCode: code },
+        ]);
+        setInput((cur) => cur || content);
+      }
     } finally {
       if (abortRef.current === ctrl) {
         abortRef.current = null;

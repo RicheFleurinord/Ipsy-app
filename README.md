@@ -96,6 +96,8 @@ voice-service/          Space Hugging Face (app.py, transcriber.py) + guide DEPL
 | Respiration, ancrage, pause | ✅ | Présentés comme outils de bien-être |
 | Mode sombre | ✅ | Facultatif |
 | Erreurs (réseau, quota, clé manquante, panne) | ✅ | Messages clairs, jamais de fausse réponse IA |
+| Aucun numéro non vérifié dans les réponses | ✅ | Consigne du prompt + filtre serveur en flux (`lib/ai/number-guard.ts`) ; limite : un numéro écrit en lettres ou chiffre par chiffre (« 1 1 4 ») n'est pas détecté |
+| Cartes de sécurité orange / rouge | ✅ | Affichées dans la langue de l'interface (pas forcément celle du message) |
 | IPsy ne prétend pas ressentir d'émotions | ✅ | « Comment tu vas ? » → explique qu'il est une IA, puis recentre sur la personne (testé FR/HT) |
 | Auto-évaluation (46 questions, sections A–H) | ✅ | Kreyòl identique au document ; une question par écran, Retour, Passer ; **questionnaire en cours de validation** |
 | Écran de sécurité en section H | ✅ | Interruption immédiate sur toute réponse à risque, quel que soit le score ; reprise possible |

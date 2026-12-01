@@ -278,7 +278,7 @@ function ResultScreen() {
       <p className="mt-2 text-sm text-nuit-900/65 dark:text-ciel-100/65">{a.result.notDiagnosis}</p>
 
       <section className={`mt-6 rounded-3xl p-6 ${tone}`} role={r.level === 4 ? "alert" : undefined}>
-        <p className="text-xs font-bold uppercase tracking-wide opacity-80">{fmt(a.result.level, { n: r.level })}</p>
+        {!neutral && <p className="text-xs font-bold uppercase tracking-wide opacity-80">{fmt(a.result.level, { n: r.level })}</p>}
         <p className="mt-1 text-2xl font-extrabold">{lv.title}</p>
         <p className="mt-2 text-[15px] leading-relaxed opacity-90">{lv.text}</p>
         {r.lowData && !neutral && <p className="mt-3 text-sm font-semibold opacity-90">{a.result.lowData}</p>}
@@ -293,6 +293,8 @@ function ResultScreen() {
         </section>
       )}
 
+      {/* Sans réponses comptées, « aucun domaine ne ressort » serait une conclusion infondée : section masquée. */}
+      {r.scoredCount > 0 && (
       <section className="mt-6">
         <h2 className="text-lg font-bold">{a.result.hardestTitle}</h2>
         {r.hardestSections.length === 0 ? (
@@ -308,6 +310,7 @@ function ResultScreen() {
         )}
         {r.wantsSupport && <p className="mt-3 text-[15px] text-nuit-900/75 dark:text-ciel-100/75">{a.result.wantsSupport}</p>}
       </section>
+      )}
 
       <section className="mt-8">
         <h2 className="text-lg font-bold">{a.result.nextTitle}</h2>
