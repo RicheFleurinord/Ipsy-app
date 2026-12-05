@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Journal personnel et humeurs fictives de démonstration, stockés sur l'appareil (localStorage).
+ * Règle : CLAUDE.md § « Sécurité IA » — le journal n'est jamais envoyé à l'IA ; les données de démo sont signalées.
+ * Statut : stable.
+ */
+
 import { STORAGE_KEYS, useLocal } from "./local-store";
 
 export type Entry = { id: string; date: string; text: string; mood?: number; demo?: boolean };

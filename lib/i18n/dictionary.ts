@@ -1,3 +1,9 @@
+/**
+ * Textes d'interface en français et en kreyòl ayisyen, et pensées du jour.
+ * Règle : CLAUDE.md § « Priorités » (sélecteur FR/HT partout) et « Sécurité IA » (aucun numéro ni
+ * ressource inventés dans les textes de crise).
+ * Statut : stable ; kreyòl à faire relire par des locuteurs haïtiens.
+ */
 export type Lang = "fr" | "ht";
 import { assessmentTexts } from "./assessment";
 

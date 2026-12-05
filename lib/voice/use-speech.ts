@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Lecture à voix haute des réponses d'IPsy avec la synthèse vocale du navigateur.
+ * Règle : CLAUDE.md § « Voix (bêta) » — français uniquement ; le kreyòl n'est pas annoncé sans voix « ht » testée.
+ * Statut : bêta.
+ */
+
 import { useCallback, useEffect, useState } from "react";
 
 /**
@@ -13,6 +19,12 @@ function pickFrenchVoice(): SpeechSynthesisVoice | null {
   return voices.find((v) => v.lang === "fr-FR" && v.localService) ?? voices.find((v) => v.lang === "fr-FR") ?? voices[0] ?? null;
 }
 
+/**
+ * Gère la lecture à voix haute, un message à la fois.
+ * @returns available (une voix française existe), speakingId (message en cours), speak(id, texte) et stop().
+ *   Aucun texte ne passe par un serveur IPsy ; une voix locale du navigateur est préférée, mais certaines
+ *   voix proposées par le navigateur fonctionnent en ligne.
+ */
 export function useSpeech() {
   const [voice, setVoice] = useState<SpeechSynthesisVoice | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);

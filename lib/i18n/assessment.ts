@@ -7,6 +7,8 @@
  * - Français : traduction fidèle, tutoiement comme le reste de l'interface.
  * - `result` : libellés neutres utilisés sur l'écran de résultat (aucun nom de trouble).
  * Les deux versions doivent être relues par des professionnels et des locuteurs haïtiens.
+ * Règle : CLAUDE.md § « Auto-évaluation » — jamais « diagnostic », aucun trouble nommé sur le résultat.
+ * Statut : provisoire (questionnaire en cours de validation).
  */
 import type { SectionId } from "../assessment";
 

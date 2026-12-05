@@ -73,6 +73,8 @@ Les limites gratuites changent souvent : vérifiez-les dans la console du fourni
 
 ## Architecture
 
+Présentation non technique (chat, sécurité, auto-évaluation, voix, données, hébergement) : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
 ```
 app/
   page.tsx              Accueil (mission, langue, pensée du jour, limites)

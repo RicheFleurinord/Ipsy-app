@@ -1,3 +1,7 @@
+/**
+ * Tests de la voix (bêta) : encodage WAV, lecture du flux Gradio, détection de langue pour la lecture.
+ * Règle : CLAUDE.md § « Voix (bêta) ». Lancer avec npm test.
+ */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { encodeWav } from "./wav.ts";

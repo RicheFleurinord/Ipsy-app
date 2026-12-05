@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * État de l'auto-évaluation pendant la session : réponses, question affichée, phase, partage.
+ * Règle : CLAUDE.md § « Auto-évaluation » — réponses en mémoire seulement, jamais stockées ni envoyées ;
+ * seul le résumé {level, sections} peut partir vers le chat, si la personne l'active.
+ * Statut : stable (le calcul, lui, est provisoire : voir lib/assessment.ts).
+ */
+
 import { useSyncExternalStore } from "react";
 import type { Answer, AssessmentSummary } from "./assessment";
 

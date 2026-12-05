@@ -3,6 +3,8 @@
  * si la lecture à voix haute est proposée : elle ne l'est qu'en français, car aucune voix
  * kreyòl de navigateur n'a été testée. En cas de doute, on considère que c'est du kreyòl
  * (donc pas de lecture) plutôt que de lire du kreyòl avec une voix française.
+ * Règle : CLAUDE.md § « Voix (bêta) » — lecture en français seulement, kreyòl non annoncé.
+ * Statut : bêta.
  */
 const HT = new Set([
   "mwen", "m", "ou", "w", "li", "nou", "yo", "se", "pa", "nan", "ak", "pou", "ki", "sa", "gen", "kounye",
@@ -15,6 +17,12 @@ const FR = new Set([
   // « la », « de », « te », « bien »… existent aussi en kreyòl : volontairement absents.
 ]);
 
+/**
+ * Devine si une réponse est en français ou en kreyòl, à partir de mots fréquents.
+ * @param text Réponse de l'IA.
+ * @returns « fr » seulement avec au moins 3 mots français et une nette majorité ; sinon « ht »
+ *   (dans le doute, pas de lecture à voix haute).
+ */
 export function guessLang(text: string): "fr" | "ht" {
   const words = text.toLowerCase().normalize("NFC").split(/[^a-zàâçéèêëîïôûùüÿòœ]+/).filter(Boolean);
   let fr = 0;

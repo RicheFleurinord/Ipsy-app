@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Enregistrement au micro pour la dictée, converti en WAV 16 kHz mono dans le navigateur.
+ * Règle : CLAUDE.md § « Voix (bêta) » — micro demandé au clic, 30 s au maximum, audio jamais conservé.
+ * Statut : bêta.
+ */
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { encodeWav, VOICE_MAX_SECONDS, VOICE_RATE } from "./wav";
 
@@ -32,6 +38,8 @@ async function toWav16k(blob: Blob): Promise<{ wav: Blob; seconds: number }> {
 /**
  * Enregistrement au micro : l'autorisation n'est demandée qu'au clic (start), le micro est libéré
  * dès l'arrêt, l'enregistrement s'arrête seul à 30 s. Rien n'est conservé après conversion.
+ * @param onDone Reçoit le WAV (0,5 s au moins) ; c'est l'appelant qui décide de l'envoyer pour transcription.
+ * @returns state, elapsed (secondes), error, setError, start, stop et cancel (annule sans rien transmettre).
  */
 export function useRecorder(onDone: (wav: Blob) => void) {
   const [state, setState] = useState<RecorderState>("idle");

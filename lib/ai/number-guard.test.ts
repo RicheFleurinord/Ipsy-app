@@ -1,3 +1,7 @@
+/**
+ * Tests du filtre de numéros : aucun numéro non vérifié, même coupé entre deux morceaux du flux.
+ * Règle : CLAUDE.md § « Sécurité IA ». Lancer avec npm test.
+ */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createNumberGuard, maskNumbers } from "./number-guard.ts";

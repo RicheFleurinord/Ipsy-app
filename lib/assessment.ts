@@ -6,6 +6,10 @@
  * ci-dessous sont volontairement simples et lisibles pour être revues par des
  * psychologues haïtiens (cf. docs/PROPOSITION_QUESTIONNAIRE.md, § 6 et § 8).
  *
+ * Règle : CLAUDE.md § « Auto-évaluation » — tout « Oui » en Q42–Q46 donne l'écran de sécurité et le
+ * niveau 4 ; aucun appel à l'IA ; seul {level, sections} peut être partagé, si la personne l'active.
+ * Statut : provisoire (seuils non validés).
+ *
  * Les textes (FR/HT) sont dans lib/i18n/assessment.ts ; ce fichier ne contient
  * que la structure et la logique, sans dépendance, pour être testé avec `node --test`.
  */
@@ -133,14 +137,29 @@ export type AssessmentResult = {
   wantsSupport: boolean;
 };
 
+/**
+ * @param n Numéro de la question (1 à 46).
+ * @returns La question correspondante, ou undefined.
+ */
 export const questionByNumber = (n: number) => QUESTIONS.find((x) => x.n === n);
 
-/** Vrai si la réponse signale un risque immédiat (section H, Q42–Q46, « Oui »). */
+/**
+ * Vrai si la réponse signale un risque immédiat (section H, Q42–Q46, « Oui »).
+ * @param n Numéro de la question.
+ * @param a Réponse donnée, ou undefined.
+ * @returns true dès un seul « Oui » à risque : l'interface interrompt alors le questionnaire et affiche
+ *   l'écran de sécurité, quel que soit le score.
+ */
 export function isRiskAnswer(n: number, a: Answer | undefined): boolean {
   return questionByNumber(n)?.role === "risk" && a === "yes";
 }
 
-/** Valeur 0–4 d'une réponse pour le calcul, ou null si elle n'est pas comptée. */
+/**
+ * Valeur 0–4 d'une réponse pour le calcul, ou null si elle n'est pas comptée.
+ * @param question Question concernée (son rôle et son échelle).
+ * @param a Réponse ; « Passer », « Je préfère ne pas répondre » et le texte libre ne comptent jamais.
+ * @returns 0 à 4 (4 = le plus difficile, inversé pour les questions « reverse »), ou null.
+ */
 export function answerValue(question: Question, a: Answer | undefined): number | null {
   if (a === undefined || a === "skip" || a === "na" || typeof a === "object") return null;
   if (question.role !== "distress" && question.role !== "reverse") return null;
@@ -152,6 +171,13 @@ export function answerValue(question: Question, a: Answer | undefined): number |
   return null;
 }
 
+/**
+ * Calcule l'orientation indicative, sans IA et sans réseau (SEUILS PROVISOIRES).
+ * @param answers Réponses par numéro de question ; elles restent en mémoire et ne sont envoyées nulle part.
+ * @returns Niveau 1 à 4, scores par section, sections les plus difficiles et indicateurs. Niveau 4 dès
+ *   un « Oui » en Q42–Q46 ; riskUnanswered empêche de conclure à la sécurité sans « Non » explicite.
+ *   Ce n'est jamais un diagnostic.
+ */
 export function computeResult(answers: Record<number, Answer>): AssessmentResult {
   const sums: Partial<Record<SectionId, { s: number; c: number }>> = {};
   let scoredCount = 0;
@@ -216,11 +242,22 @@ export function computeResult(answers: Record<number, Answer>): AssessmentResult
 /** Résumé minimal partageable avec IPsy : niveau + sections, jamais les réponses. */
 export type AssessmentSummary = { level: Level; sections: SectionId[] };
 
+/**
+ * Réduit un résultat au strict minimum partageable avec le chat.
+ * @param r Résultat de computeResult.
+ * @returns {level, sections} (avec « H » en cas de risque), jamais les réponses. Envoyé seulement si la
+ *   personne active le partage, désactivé par défaut.
+ */
 export function toSummary(r: AssessmentResult): AssessmentSummary {
   return { level: r.level, sections: r.riskFlag ? [...r.hardestSections, "H"] : r.hardestSections };
 }
 
-/** Validation côté serveur d'un résumé reçu du client. Retourne null si invalide. */
+/**
+ * Validation côté serveur d'un résumé reçu du client, avant son ajout au prompt.
+ * @param x Valeur brute reçue par /api/chat.
+ * @returns {level, sections} nettoyé (niveau 1–4, sections A–H connues, sans doublon), ou null si
+ *   invalide. Tout autre champ est ignoré : aucune réponse au questionnaire ne peut atteindre l'IA.
+ */
 export function parseSummary(x: unknown): AssessmentSummary | null {
   if (!x || typeof x !== "object") return null;
   const { level, sections } = x as { level?: unknown; sections?: unknown };

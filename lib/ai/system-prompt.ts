@@ -1,3 +1,9 @@
+/**
+ * Prompt système d'IPsy : identité d'IA, langue du message, style, niveaux de vigilance, interdits.
+ * Règle : CLAUDE.md § « Sécurité IA (non négociable) » — ni diagnostic, ni prescription, ni numéro inventé,
+ * ni « secours contactés » ; résumé d'auto-évaluation ajouté seulement si la personne l'a partagé.
+ * Statut : stable ; formulations kreyòl à faire relire par des locuteurs et des professionnels.
+ */
 import type { Lang } from "../i18n/dictionary";
 import type { AssessmentSummary } from "../assessment";
 import { assessmentTexts } from "../i18n/assessment";
@@ -25,6 +31,14 @@ function assessmentContext(s: AssessmentSummary | null | undefined): string {
   return lines.join("\n");
 }
 
+/**
+ * Construit le prompt système envoyé au fournisseur IA à chaque message.
+ * @param uiLang Langue de l'interface, utilisée seulement si la langue du message est ambiguë.
+ * @param assessment Résumé {level, sections} validé par parseSummary, présent seulement si la personne
+ *   a choisi de le partager ; jamais les réponses au questionnaire.
+ * @returns Le texte complet : pas de diagnostic, pas de prescription, aucun numéro de téléphone,
+ *   marqueur [[vert|orange|rouge]] obligatoire en première ligne.
+ */
 export function buildSystemPrompt(uiLang: Lang, assessment?: AssessmentSummary | null): string {
   return `Tu es IPsy, un assistant conversationnel haïtien de soutien émotionnel, développé par IMPACTIS Group. Ta devise : « Écouter. Comprendre. Soutenir. »
 

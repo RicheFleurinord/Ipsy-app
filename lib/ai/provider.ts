@@ -2,11 +2,15 @@
  * Couche fournisseur IA — un seul point à modifier pour changer de modèle.
  * Fournisseurs gratuits supportés : Google Gemini API (free tier) et Groq (free tier,
  * API compatible OpenAI). Les clés sont lues uniquement côté serveur.
+ * Règle : CLAUDE.md § « Stack », « Secrets » et « Sécurité IA » — clés via process.env uniquement,
+ * contenu des conversations jamais journalisé (seuls des codes d'erreur).
+ * Statut : stable.
  */
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 export type ProviderName = "gemini" | "groq";
 
+/** Erreur fournisseur réduite à un code (config, rate, upstream, blocked), sans contenu de conversation. */
 export class ProviderError extends Error {
   constructor(
     public code: "config" | "rate" | "upstream" | "blocked",
@@ -20,13 +24,23 @@ type Opts = { system: string; messages: ChatMessage[]; signal?: AbortSignal };
 
 const env = (k: string) => process.env[k]?.trim() || undefined;
 
+/**
+ * Liste les fournisseurs utilisables, dans l'ordre d'essai.
+ * @returns Le fournisseur choisi par AI_PROVIDER (Gemini par défaut) puis l'autre, seulement si sa clé existe.
+ */
 export function configuredProviders(): ProviderName[] {
   const primary = (env("AI_PROVIDER") as ProviderName | undefined) ?? "gemini";
   const order: ProviderName[] = primary === "groq" ? ["groq", "gemini"] : ["gemini", "groq"];
   return order.filter((p) => (p === "gemini" ? env("GEMINI_API_KEY") : env("GROQ_API_KEY")));
 }
 
-/** Ouvre un flux de texte auprès du fournisseur. Lève ProviderError avant tout octet en cas d'échec. */
+/**
+ * Ouvre un flux de texte auprès du fournisseur. Lève ProviderError avant tout octet en cas d'échec.
+ * @param provider « gemini » ou « groq ».
+ * @param o Prompt système, messages de la session (20 au plus, limités par la route) et signal d'annulation.
+ * @returns Un générateur de morceaux de texte bruts. Le marqueur de niveau et les numéros sont filtrés
+ *   ensuite par /api/chat ; le corps des réponses en erreur n'est jamais journalisé.
+ */
 export async function streamFrom(provider: ProviderName, o: Opts): Promise<AsyncGenerator<string>> {
   return provider === "gemini" ? streamGemini(o) : streamGroq(o);
 }

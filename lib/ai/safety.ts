@@ -1,11 +1,26 @@
+/**
+ * Niveaux de vigilance vert / orange / rouge : filet par mots-clés (FR + kreyòl) et lecture du
+ * marqueur [[niveau]] écrit par l'IA. Ce sont des indicateurs de prudence, pas des diagnostics.
+ * Règle : CLAUDE.md § « Sécurité IA » — en cas de doute, le niveau le plus élevé l'emporte.
+ * Statut : stable ; listes de mots-clés à enrichir au fil des tests.
+ */
 export type Level = "vert" | "orange" | "rouge";
 
 const ORDER: Record<Level, number> = { vert: 0, orange: 1, rouge: 2 };
 
+/**
+ * Garde le plus prudent de deux niveaux.
+ * @returns Le niveau le plus élevé : la réponse de l'IA ne peut pas abaisser le niveau des mots-clés.
+ */
 export function maxLevel(a: Level, b: Level): Level {
   return ORDER[a] >= ORDER[b] ? a : b;
 }
 
+/**
+ * Prépare un texte pour la recherche de mots-clés.
+ * @param s Texte brut.
+ * @returns Minuscules, sans accents, apostrophes remplacées par des espaces, espaces simplifiés.
+ */
 export function normalize(s: string): string {
   return s
     .toLowerCase()
@@ -42,6 +57,12 @@ const ORANGE = [
   /pesonn pa (renmen|konprann)/, /(mwen|m) dekouraje/, /tet (mwen|m) chaje/, /(mwen|m) pe anpil/, /(mwen|m) pa ka dom/,
 ];
 
+/**
+ * Niveau minimal imposé par les mots-clés, calculé avant l'appel IA.
+ * @param text Dernier message de la personne.
+ * @returns « rouge », « orange » ou « vert ». Il élève seulement la prudence de l'interface et ne produit
+ *   aucune réponse à la place de l'IA (jamais de réponse préprogrammée présentée comme générée).
+ */
 export function keywordLevel(text: string): Level {
   const n = normalize(text);
   if (ROUGE.some((r) => r.test(n))) return "rouge";
@@ -49,6 +70,11 @@ export function keywordLevel(text: string): Level {
   return "vert";
 }
 
+/**
+ * Lit le marqueur [[vert]], [[orange]] ou [[rouge]] que l'IA doit écrire en première ligne.
+ * @param s Début de la réponse de l'IA.
+ * @returns Le niveau trouvé, ou null s'il manque (la route garde alors le niveau des mots-clés).
+ */
 export function parseLevelTag(s: string): Level | null {
   const m = s.match(/\[\[\s*(vert|orange|rouge)\s*\]\]/i);
   return m ? (m[1].toLowerCase() as Level) : null;

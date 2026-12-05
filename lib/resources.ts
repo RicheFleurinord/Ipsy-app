@@ -5,6 +5,8 @@
  * coordonnées ont été vérifiées auprès d'une source officielle, avec la date de
  * vérification. Aucune ressource supposée ou inventée. Tant que la liste est vide,
  * l'interface affiche un message transparent.
+ * Règle : CLAUDE.md § « Sécurité IA » — ne jamais inventer de numéro d'urgence ; date de vérification obligatoire.
+ * Statut : stable ; liste vide tant que les numéros d'Haïti ne sont pas vérifiés.
  */
 export type Resource = {
   name: string;

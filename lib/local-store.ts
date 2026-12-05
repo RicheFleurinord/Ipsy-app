@@ -5,6 +5,8 @@ import { useCallback, useSyncExternalStore } from "react";
 /**
  * Petit store basé sur localStorage, compatible SSR, partagé entre composants.
  * Réservé aux données de démonstration non sensibles (langue, thème, journal fictif).
+ * Règle : CLAUDE.md § « Stack » — aucune base de données ; localStorage seulement pour la démo.
+ * Statut : stable.
  */
 const listeners = new Set<() => void>();
 const cache = new Map<string, { raw: string | null; value: unknown }>();

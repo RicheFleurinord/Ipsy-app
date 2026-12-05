@@ -1,11 +1,18 @@
 /**
  * Lecture du flux SSE de l'API HTTP Gradio (GET /gradio_api/call/<api>/<event_id>).
+ * Utilisé côté serveur par /api/voice pour relayer la dictée vers le Space Hugging Face privé.
+ * Règle : CLAUDE.md § « Voix (bêta) » — jeton HF côté serveur, audio jamais stocké ni journalisé.
+ * Statut : bêta.
  * Format vérifié dans gradio 5.49.1 (routes.py, simple_predict_get) :
  *   "event: complete|error|heartbeat|generating\ndata: <json>\n\n"
  */
 export type SseEvent = { event: string; data: string };
 
-/** Découpe un tampon SSE en événements complets ; renvoie aussi le reste non terminé. */
+/**
+ * Découpe un tampon SSE en événements complets.
+ * @param buffer Texte reçu jusqu'ici (fins de ligne CRLF ou LF).
+ * @returns Les événements complets et le reste non terminé, à recoller au morceau suivant.
+ */
 export function parseSse(buffer: string): { events: SseEvent[]; rest: string } {
   const normalized = buffer.replace(/\r\n/g, "\n");
   const blocks = normalized.split("\n\n");
@@ -25,7 +32,13 @@ export function parseSse(buffer: string): { events: SseEvent[]; rest: string } {
 
 export type VoiceResult = { language: "ht" | "fr"; transcript: string; rates: Record<string, number> };
 
-/** Valide la sortie du Space : [{language, rates, transcript}] ou [{error}]. */
+/**
+ * Valide la sortie du Space : [{language, rates, transcript}] ou [{error}].
+ * @param data Champ data de l'événement « complete ».
+ * @returns La langue (ht/fr), la transcription coupée à 2000 caractères et les taux connus, ou un code
+ *   d'erreur court ; aucun autre champ n'est transmis. Le navigateur affiche la transcription pour
+ *   relecture : elle n'est jamais envoyée automatiquement à l'IA.
+ */
 export function readVoiceOutput(data: string): VoiceResult | { error: string } {
   let parsed: unknown;
   try {

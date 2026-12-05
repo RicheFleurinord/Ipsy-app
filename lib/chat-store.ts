@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * Messages du chat et acceptation de la notice, en mémoire pendant la session.
+ * Règle : CLAUDE.md § « Priorités » (pas de mémoire entre sessions, P2) et « Sécurité IA »
+ * (conversations jamais journalisées).
+ * Statut : stable.
+ */
+
 import { useSyncExternalStore } from "react";
 import type { Level } from "./ai/safety";
 

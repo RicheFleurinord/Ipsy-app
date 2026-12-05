@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Langue (fr/ht) et thème (clair/sombre) choisis, mémorisés sur l'appareil.
+ * Règle : CLAUDE.md § « Priorités » (sélecteur FR/HT partout) et « Identité visuelle » (clair par défaut).
+ * Statut : stable.
+ */
+
 import { dictionaries, type Lang } from "./dictionary";
 import { STORAGE_KEYS, useLocal } from "../local-store";
 

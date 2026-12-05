@@ -1,10 +1,18 @@
 /**
  * Encodage WAV PCM 16 bits mono — format attendu par le service vocal (16 kHz).
+ * Règle : CLAUDE.md § « Voix (bêta) » — l'audio reste en mémoire, 30 s au maximum.
+ * Statut : bêta.
  * Fonction pure (sans API navigateur) pour pouvoir être testée avec `node --test`.
  */
 export const VOICE_RATE = 16000;
 export const VOICE_MAX_SECONDS = 30;
 
+/**
+ * Encode des échantillons audio en fichier WAV, en mémoire (rien n'est écrit sur disque).
+ * @param samples Échantillons mono entre -1 et 1 (les valeurs hors bornes sont écrêtées).
+ * @param sampleRate Fréquence d'échantillonnage, 16 000 Hz par défaut.
+ * @returns Les octets du fichier WAV (en-tête de 44 octets + PCM 16 bits).
+ */
 export function encodeWav(samples: Float32Array, sampleRate = VOICE_RATE): Uint8Array {
   const n = samples.length;
   const out = new Uint8Array(44 + n * 2);

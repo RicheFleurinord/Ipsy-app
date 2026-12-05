@@ -1,3 +1,7 @@
+/**
+ * Tests du calcul de l'auto-évaluation (niveaux, écran de sécurité, partage minimal).
+ * Règle : CLAUDE.md § « Auto-évaluation ». Seuils provisoires : mettre à jour ces tests s'ils changent.
+ */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
