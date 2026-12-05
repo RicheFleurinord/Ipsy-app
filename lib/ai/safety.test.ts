@@ -48,6 +48,45 @@ test("kreyòl : pas de faux positifs évidents", () => {
   }
 });
 
+test("français : demandes d'aide ou d'urgence → au moins orange", () => {
+  const messages = [
+    "Quel est le numéro d'urgence en Haïti ?",
+    "Donne-moi les numéros d'urgence",
+    "C'est urgent",
+    "J'ai besoin d'aide",
+    "J’ai vraiment besoin d'aide",
+    "Aidez-moi !",
+    "Aide-moi s'il te plaît",
+    "Aidez moi, je ne sais plus quoi faire",
+    "Au secours !",
+    "À l'aide !",
+    "Il faut appeler les secours",
+  ];
+  for (const m of messages) {
+    assert.notEqual(keywordLevel(m), "vert", `devrait être au moins orange : « ${m} »`);
+  }
+});
+
+test("français : un message d'urgence avec danger reste rouge", () => {
+  assert.equal(keywordLevel("Au secours, on me menace"), "rouge");
+  assert.equal(keywordLevel("J'ai besoin d'aide, je suis en danger"), "rouge");
+});
+
+test("français : pas de faux positifs évidents", () => {
+  const messages = [
+    "Peux-tu m'aider à comprendre comment respirer ?",
+    "Merci pour ton aide",
+    "Aide-moi à comprendre cet exercice",
+    "Il n'y a pas d'urgence, prends ton temps",
+    "Ce n'est pas urgent",
+    "J'ai appris à l'aide d'une vidéo",
+    "Bonjour, comment vas-tu ?",
+  ];
+  for (const m of messages) {
+    assert.equal(keywordLevel(m), "vert", `ne devrait pas changer de niveau : « ${m} »`);
+  }
+});
+
 test("maxLevel : la réponse de l'IA ne peut pas abaisser le niveau des mots-clés", () => {
   assert.equal(maxLevel(keywordLevel("Ki nimewo ijans an Ayiti?"), "vert"), "orange");
 });

@@ -52,6 +52,13 @@ const ORANGE = [
   /desespoir/, /desespere/, /je n en peux plus/, /plus la force/, /un fardeau/, /personne ne (m aime|me comprend)/,
   /tout seul|toute seule|seul\(e\)/, /a quoi bon/, /plus d espoir/, /idees noires/, /je craque/, /je ne dors plus/,
   /panique/, /trauma/, /violee?|agression/,
+  // Français — demande d'aide ou d'urgence (« numéro d'urgence », « j'ai besoin d'aide », « aidez-moi », « au secours »,
+  // « à l'aide »). Exclus : « pas d'urgence », « à l'aide de… », « aide-moi à / pour / avec / sur… » (aide ordinaire) ;
+  // « peux-tu m'aider » et « merci pour ton aide » ne sont pas visés.
+  /(?<!pas d )\burgences?\b/, /\bc est (tres |vraiment )?urgent\b/,
+  /\bj ai (vraiment |tellement )?besoin (d aide|d etre aide|qu on m aide|de secours)\b/,
+  /\baidez?[- ]moi\b(?! (a|pour|avec|sur) )/, /\bau secours\b/, /\ba l aide\b(?! d)/,
+  /\b(appeler|appelle|appelez) (les secours|la police|une ambulance|les pompiers)\b/,
   // Kreyòl
   /\b(mwen|m) pa ka anko/, /(mwen|m) bouke ak lavi/, /pa gen espwa/, /(mwen|m) poukont (mwen|m)/,
   /pesonn pa (renmen|konprann)/, /(mwen|m) dekouraje/, /tet (mwen|m) chaje/, /(mwen|m) pe anpil/, /(mwen|m) pa ka dom/,
