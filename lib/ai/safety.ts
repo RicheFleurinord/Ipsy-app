@@ -55,6 +55,11 @@ const ORANGE = [
   // Kreyòl
   /\b(mwen|m) pa ka anko/, /(mwen|m) bouke ak lavi/, /pa gen espwa/, /(mwen|m) poukont (mwen|m)/,
   /pesonn pa (renmen|konprann)/, /(mwen|m) dekouraje/, /tet (mwen|m) chaje/, /(mwen|m) pe anpil/, /(mwen|m) pa ka dom/,
+  // Kreyòl — demande d'aide ou d'urgence (« ijans », « nimewo ijans », « mwen bezwen èd », « ede m », « rele sekou »).
+  // Exclus : « pa gen ijans » (= rien ne presse) et « ou ka ede m konprann… » (simple demande d'explication).
+  /(?<!pa gen )\bijans\b/, /\b(mwen|m) bezwen (yon ti |anpil )?(ed|sekou)\b/,
+  /\b(tanpri|souple|silvouple|sil vou ple) ede (mwen|m)\b/, /\bede (mwen|m),? (tanpri|souple|silvouple)\b/, /^\W*ede (mwen|m)\W*$/,
+  /\brele sekou\b/, /\banmwe\b/, /^\W*sekou\W*$/,
 ];
 
 /**

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test lib/assessment.test.ts lib/voice/voice.test.ts lib/ai/number-guard.test.ts"
+    "test": "node --test lib/assessment.test.ts lib/voice/voice.test.ts lib/ai/number-guard.test.ts lib/ai/safety.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
