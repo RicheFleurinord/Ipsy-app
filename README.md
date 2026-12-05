@@ -1,5 +1,33 @@
 # IPsy — Écouter. Comprendre. Soutenir.
 
+## Statut
+
+**Mis à jour le 4 décembre 2026 à 19 h 57 (heure d'Haïti).**
+
+**Ce qui fonctionne**
+- Chat IA réel en streaming (Gemini, Groq en secours), réponse dans la langue du message, avatar à 6 états.
+- Sélecteur FR / Kreyòl, bouton « Besoin d'aide maintenant ? », notice limites/confidentialité, simulation de crise marquée.
+- Journal local, Mon évolution (données fictives signalées), exercices de bien-être, mode sombre.
+- Auto-évaluation (46 questions) avec écran de sécurité immédiat en section H.
+- Dictée vocale FR / kreyòl en bêta ; 27 tests unitaires au vert (`npm test`).
+
+**Ce qui bloque**
+- Aucun numéro d'urgence publié : les ressources d'Haïti ne sont pas encore vérifiées auprès de sources officielles.
+- Seuils de l'auto-évaluation provisoires, non validés par un professionnel.
+- Lecture vocale des réponses : bouton « Écouter » défaillant sur Chrome Windows ; aucune voix kreyòl.
+- Une demande de numéro d'urgence en kreyòl est classée « vert » au lieu d'orange.
+
+**La suite**
+- [ ] Corriger le classement « vert » des demandes d'urgence en kreyòl
+- [ ] Vérifier et dater les numéros d'urgence d'Haïti
+- [ ] Faire valider les seuils d'auto-évaluation par un psychologue
+- [ ] Corriger le bouton « Écouter » sur Chrome Windows
+- [ ] Évaluer une voix kreyòl (`facebook/mms-tts-hat`, licence non commerciale)
+- [ ] Boutons d'au moins 44 px (sélecteur de langue)
+- [ ] Page 404 en français et en kreyòl
+- [ ] Majuscule de la date du journal
+- [ ] Répéter la démo en moins de 4 minutes
+
 Plateforme web haïtienne de soutien émotionnel par intelligence artificielle, en **français** et en **kreyòl ayisyen**.
 MVP réalisé par **IMPACTIS Group** pour l'**Ayiti AI Hackathon 2026**.
 
